@@ -278,7 +278,7 @@ body:has(dialog[open]){overflow:hidden}
  .entry summary{grid-template-columns:1fr 20px;gap:3px 12px;padding-block:.94rem}.entry .date{display:none}
  .entry summary span:nth-child(2){font-size:1.09rem}.entry summary:after{grid-column:2;grid-row:1 / 3}
  .split{gap:1.5rem}.split h2{font-size:2rem}.split h3{font-size:1.58rem}.split p{font-size:1rem}
- .split h3+.dept{font-size:.95rem;margin:.28rem 0 1.25rem}.role-row{display:grid;gap:.25rem}
+ .split h3+.dept{font-size:.95rem;margin:.28rem 0 1.25rem}
  .career{padding-left:1.125rem}.career .role-row:before{left:calc(-1.125rem - 5px)}
  .job+.job,.school+.school{margin-top:1.75rem;padding-top:1.75rem}
  .school h3{font-size:1.45rem}.links{gap:0 1.05rem}.links a{font-size:.925rem}.links .icon{width:16px}
@@ -581,20 +581,20 @@ html:not(.ready) .agent-notes p+p{margin-top:.6rem!important}
   background-repeat:no-repeat;
 }
 .wf-chart ol {
-  --wf-size:clamp(40px,17cqw,78px);
+  --wf-size:clamp(36px,16cqw,70px);
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
-  list-style:none;padding:clamp(26px,7cqw,43px) 3% clamp(22px,6.4cqw,38px);
+  list-style:none;padding:clamp(24px,5cqw,32px) 3% clamp(14px,4cqw,22px);
 }
 .wf-chart li {
   --wf-delay:0s;
-  position:relative;display:flex;align-items:center;flex-direction:column;gap:clamp(10px,3.7cqw,18px);
+  position:relative;
 }
 .wf-chart li:nth-child(2) {--wf-delay:1.6s}
 .wf-chart li:nth-child(3) {--wf-delay:3.2s}
 .wf-name {
   max-width:98%;text-align:center;text-wrap:balance;overflow-wrap:break-word;
   font:600 clamp(.7rem,3.8cqw,.96rem)/1.29 Sans,Arial,sans-serif;
-  letter-spacing:-.017em;color:var(--fg);
+  letter-spacing:-.017em;color:inherit;
 }
 .wf-dial {
   flex:none;position:relative;display:grid;place-items:center;
@@ -616,7 +616,7 @@ html:not(.ready) .agent-notes p+p{margin-top:.6rem!important}
 }
 .wf-wire {
   position:absolute;left:calc(50% + var(--wf-size) / 2 + 7px);
-  width:calc(100% - var(--wf-size) - 14px);height:1px;
+  width:calc(100% - var(--wf-size) - 14px);height:1px;pointer-events:none;
   top:calc(var(--wf-size) / 2);color:var(--wf-tone);
   background:color-mix(in srgb,currentColor 46%,transparent);
 }
@@ -671,6 +671,51 @@ html:not(.ready) .agent-notes p+p{margin-top:.6rem!important}
 html.still .wf-dial::after,html.still .wf-wire i,html.still .wf-dial path[class] {animation:none}
 @media (prefers-reduced-motion:reduce) {
   .wf-dial::after,.wf-wire i,.wf-dial path[class] {animation:none}
+}
+
+/* Put the entire label and drawing in one touch target. */
+.wf-chart [role="tab"] {
+  display:flex;flex-direction:column;align-items:center;
+  width:100%;height:100%;min-height:44px;gap:clamp(11px,3cqw,16px);
+  color:var(--sub);border-radius:9px;
+}
+.wf-chart [role="tab"]:focus-visible {outline:2px solid var(--wf-tone);outline-offset:3px}
+.wf-chart [aria-selected="true"] {color:var(--wf-tone)}
+.wf-chart [aria-selected="true"] .wf-dial {
+  border-color:currentColor;
+  background:linear-gradient(150deg,color-mix(in srgb,currentColor 27%,var(--surface)),var(--surface));
+  box-shadow:0 0 18px color-mix(in srgb,currentColor 20%,transparent), inset 0 0 10px color-mix(in srgb,currentColor 9%,transparent);
+}
+.wf-chart [aria-selected="false"] .wf-dial {color:var(--sub)}
+/* Stack the notes in one grid cell. The longest one sets the height so the
+   dialog stays in place when a reader moves from step to step. */
+.wf-notes {
+  display:grid;position:relative;margin-inline:3%;border-top:1px solid var(--line);
+  padding:clamp(13px,3.5cqw,19px) 4% clamp(18px,4.5cqw,26px);
+  font:400 clamp(.884rem,3.8cqw,1rem)/1.5 Sans,Arial,sans-serif;color:var(--fg);
+}
+.wf-notes::before {
+  content:"";position:absolute;top:-2px;left:0;width:calc(100% / 3);height:3px;
+  border-radius:4px;transform:translateX(calc(var(--wf-step,0) * 100%));
+  background:linear-gradient(90deg,transparent,var(--wf-tone) 27% 73%,transparent);
+}
+.wf-notes [role="tabpanel"] {grid-area:1/1;min-width:0;overflow-wrap:anywhere;text-wrap:pretty}
+.wf-notes [aria-hidden="true"] {visibility:hidden}
+@container (max-width:198px) {
+  .wf-wire {display:none}
+}
+@media (hover:hover) {
+  .wf-chart [role="tab"]:hover,.wf-chart [role="tab"]:hover .wf-dial {color:var(--wf-tone)}
+}
+@media (prefers-reduced-motion:no-preference) {
+  html:not(.still) .wf-notes::before {transition:transform .32s cubic-bezier(.18,.74,.22,1)}
+  html:not(.still) .wf-dial {transition:color .21s,border-color .21s,box-shadow .23s,transform .18s}
+  html:not(.still) .wf-chart [role="tab"]:active .wf-dial {transform:scale(.94)}
+  html:not(.still) .wf-notes [aria-hidden="false"] {animation:wf-note .22s ease-out}
+}
+@keyframes wf-note {from{opacity:.52;transform:translateY(3px)}}
+@media (forced-colors:active){
+  .wf-chart [aria-selected="true"] .wf-name {text-decoration:underline}
 }
 /* Night sky & the KP opening sequence */
 :root[data-theme=dark]{--bg:#050a15;--sub:#bcc9df;--muted:#9fafd0;--line:#8ea7dd34;--surface:#101b30;--accent:#91bbff;--signal:#508dff;--gold:#efc888;--blueglow:#195bcc54}
@@ -1061,7 +1106,7 @@ h1 span{color:var(--signal)}
 .career-chapters{margin-top:clamp(1.8rem,3.9vw,3.6rem)}
 .jobs-view .job{display:grid;grid-template-columns:minmax(0,31%) minmax(0,1fr);column-gap:6%;align-items:start}
 .job-head{position:sticky;top:3rem;align-self:start}
-.job-head h3{font-size:clamp(1.8rem,2.6vw,2.4rem);line-height:1.09;max-width:16ch}
+.job-head h3{font-size:clamp(1.8rem,2.6vw,2.4rem);line-height:1.18;max-width:16ch}
 .job-place{font:400 .8rem/1.52 var(--mono);color:var(--accent);margin-bottom:.82rem}
 .job-place span{color:var(--gold)}
 .job+.job .job-place,.job+.job .job-links a{color:var(--gold)}
@@ -1069,7 +1114,7 @@ h1 span{color:var(--signal)}
 .job-copy.career{--rail:clamp(1.25rem,2.3vw,2.25rem);position:relative;padding-left:var(--rail);margin:0;isolation:isolate}
 .job-copy .role-row{align-items:baseline;margin:2.08rem 0 .77rem}
 .job-copy .role-row:first-child{margin-top:0}
-.job-copy .role-row h4{font-size:clamp(1.24rem,1.72vw,1.52rem);letter-spacing:-.036em;line-height:1.22}
+.job-copy .role-row h4{text-wrap:wrap;font-size:clamp(1.24rem,1.72vw,1.52rem);letter-spacing:-.036em;line-height:1.22}
 .job-copy .role-row .date{color:var(--muted);text-transform:none;font:400 .85rem/1.5 var(--mono);letter-spacing:0}
 .job-copy .role-row:first-child .date{color:var(--accent)}
 .job+.job .role-row:first-child .date{color:var(--gold)}
@@ -1086,19 +1131,38 @@ h1 span{color:var(--signal)}
 .job-links a:hover,.lab-link:hover{text-decoration:underline;text-underline-offset:5px}
 .jobs-view .job+.job{margin-top:clamp(1.6rem,3.2vw,3rem);padding-top:clamp(2.15rem,3.65vw,3.45rem)}
 @media(max-width:900px){
- .jobs-view .job{grid-template-columns:1fr;gap:1.58rem}
+ .jobs-view .job{grid-template-columns:minmax(0,1fr);gap:1.47rem}
  .job-head{position:static}
  .job .job-head h3{max-width:none;font-size:clamp(1.64rem,6.3vw,2.1rem)}
  .job-place{font-size:.755rem;margin-bottom:.38rem}
- .jobs-view .job .dept{margin-top:.42rem;font-size:.975rem;max-width:100%}
- .job .dept br{display:none}.job .dept br+span:before{content:" · "}
- .job-copy.career{--rail:1.1rem;margin-left:5px}
+ .jobs-view .job .dept{margin-top:.42rem;font-size:.975rem;max-width:100%;text-wrap:balance}
+ @media(min-width:480px){.job .dept br{display:none}.job .dept br+span:before{content:" · "}}
+ .job-copy.career{--rail:1.12rem;margin-left:5px;min-width:0;container-type:inline-size}
  .job-copy p{font-size:.983rem;line-height:1.59}
- .job-copy .role-row{gap:.29rem;margin-bottom:.62rem;margin-top:1.58rem}
- .job-copy .role-row .date{font-size:.792rem}
+ /* Give the role the full text column regardless of the length of its date. */
+ .job-copy .role-row{display:block;margin-bottom:.68rem;margin-top:1.7rem}
+ .job-copy .role-row h4{width:100%;line-height:1.26;letter-spacing:-.03em}
+ .job-copy .role-row .date{display:block;margin-top:.24rem;font-size:.8rem}
+ @container (min-width:12.5rem){.jobs-view .job:first-child .role-row h4{white-space:nowrap}}
+ .job+.job .role-row h4{font-size:clamp(1.06rem,5vw,1.24rem);text-wrap:balance}
  .job-copy.career .role-row:before{top:.48rem}
  .job-links{gap:0 .95rem}
  .job-links a{font-size:.848rem;gap:.35rem}
+}
+.job-copy .role-row:first-child .date{font-variant-numeric:tabular-nums}
+.job-links a{position:relative}
+.job-links a:before{content:"";position:absolute;inset:auto 0 4px;height:1px;background:linear-gradient(90deg,currentColor,transparent);opacity:.29;transform-origin:left}
+.job-links a:hover{text-decoration:none}
+.job-links a:is(:hover,:focus-visible):before{opacity:.85}
+@media(max-width:480px){
+ .job .job-head h3{font-size:clamp(1.45rem,6.5vw,1.85rem);letter-spacing:-.04em}
+ .job-copy p{line-height:1.57}
+ .job-copy p+p{margin-top:.7rem}
+ .job-links{column-gap:1rem;row-gap:1px;justify-content:start}
+ .job-links a{font-size:.87rem}
+}
+@media(prefers-reduced-motion:no-preference){
+ .job-links a:before{transition:opacity .25s ease-out}
 }
 /* Project gallery */
 #projects{padding-top:clamp(3rem,5vw,5rem)}
@@ -1182,6 +1246,15 @@ h1 span{color:var(--signal)}
  .study-path .icon{animation:feed 3s ease-in-out infinite}
  .study-path .icon:nth-of-type(2){animation-delay:.4s}.study-path .icon:nth-of-type(3){animation-delay:.8s}
  @keyframes feed{0%,45%,100%{opacity:.55;translate:0}23%{opacity:1;translate:3px 0}}
+}
+/* Keep filter names legible in narrow split views and at larger text settings. */
+@media(max-width:760px){
+ #archive .filter-row{container-type:inline-size}
+ @container (max-width:18.8rem){
+  #archive .filters{display:grid;grid-template-columns:minmax(2.35rem,.58fr) repeat(2,minmax(0,1fr));gap:2px}
+  #archive .filters button{font-size:.735rem;padding:0;min-width:0;white-space:normal}
+  #archive .filters button:first-child{grid-row:span 2}
+ }
 }
 /* Two fields of study */
 .ed-top{flex-wrap:wrap;gap:0 1rem}
@@ -1306,11 +1379,9 @@ h1 span{color:var(--signal)}
 #certs .credential:not(.newest)>.icon{width:16px;justify-self:end}
 #certs .credential:not(.newest):hover>.icon{transform:translate(-1px,-1px)}
 html:has(dialog[open]){overflow:hidden}
-@media(max-width:900px){.job .dept span:before{content:" · "}}
 .ed-top .lab-link{padding-right:7px}
 #studies,#project,#evidence,#proof-view{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 @media(max-width:760px){
- .job-copy .role-row{max-width:100%}
  .ed-top .lab-link{font-weight:700}
  #evidence .icon-button,#studies .icon-button{min-width:44px;min-height:44px}
 }
@@ -1557,6 +1628,195 @@ html.direct-jump{scroll-behavior:auto}
  #nav.open a:nth-child(6){animation-delay:120ms}
 }
 @keyframes menu-in{from{opacity:.42;transform:translateX(6px)}}
+/* Recognition sits with the work, with enough contrast over both light and dark photos. */
+.tile-prize{position:absolute;z-index:2;inset:auto auto 11px 12px;max-width:calc(100% - 24px);display:inline-flex;align-items:center;gap:6px;padding:6px 10px 6px 8px;background:linear-gradient(110deg,#201f26f7,#0c1323ec);border:1px solid #f2c77a7a;border-radius:8px;box-shadow:0 4px 15px #050c204a;color:#ffdda1;font:700 .769rem/1.25 Sans,Arial,sans-serif;letter-spacing:.01em;pointer-events:none}
+.tile-prize .icon{width:18px;height:18px;flex:none}
+#archive .entry .tile-title{letter-spacing:-.034em}
+#archive .entry .tile-note{line-height:1.52}
+#archive .tile-meta{margin-top:1.05rem}
+#archive .tile-tools{letter-spacing:0;text-wrap:pretty}
+#archive .entry .tile-meta .micro:before{border-radius:50%;width:5px;height:5px}
+#archive .entry{background:linear-gradient(170deg,color-mix(in srgb,var(--tone) 7%,var(--paper)),var(--paper) 80%)}
+#archive .tile-art:after{box-shadow:inset 0 -1px #b8ceff1a;z-index:1}
+#archive .entry:is(:hover,:focus-within) .tile-open{color:white}
+#project .dialog-top{box-shadow:0 6px 14px -14px #000}
+#project .dialog-top button:disabled{cursor:default}
+#project-tag{white-space:normal;text-wrap:pretty}
+#project .dialog-body #project-name{text-wrap:pretty;letter-spacing:-.04em}
+#project-info .project-photos{display:grid;gap:10px;margin-top:1.32rem}
+#project-info .project-photos a{display:grid;grid-template-columns:clamp(78px,22vw,108px) minmax(0,1fr) 22px;gap:clamp(10px,2.95vw,18px);padding:7px 12px 7px 7px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);line-height:1.32;font-size:clamp(.89rem,3.7vw,.99rem);text-wrap:pretty}
+.project-photos a img{width:100%;height:auto;aspect-ratio:1.56;object-fit:cover;object-position:50% 37%;border-radius:8px;background:var(--lift)}
+.project-photos a .icon{color:var(--accent);width:19px;height:19px}
+#project-info .project-photos a:is(:hover,:focus-visible){border-color:var(--accent)}
+#project-info .project-photos a:is(:hover,:focus-visible) .icon{transform:scale(1.14)}
+@media(max-width:680px){
+ #archive .entry .tile-title{font-size:clamp(1.25rem,5.65vw,1.49rem);margin-top:.53rem;line-height:1.18}
+ #archive .entry .tile-note{margin-top:.56rem;padding-bottom:1.08rem}
+ #archive .entry .tile-tools{padding-block:.82rem .94rem}
+ #archive .entry .tile-title,#archive .entry .tile-note{overflow-wrap:anywhere}
+ #archive .entries{gap:1.4rem}
+ #project-info .chips{font-size:.755rem}
+ #project-info .chips span{white-space:normal;overflow-wrap:anywhere}
+ #project-info>div.info>p{font-size:.98rem;line-height:1.57}
+ #project .dialog-body #project-name{font-size:clamp(1.46rem,6.4vw,1.82rem)}
+ #project-tag{font-size:.725rem;letter-spacing:.03em}
+ #project .dialog-top{padding-block:10px}
+ #project-art .tile-art{aspect-ratio:1.94}
+}
+@media(hover:none){
+ #archive .entries details.entry:hover{transform:none}
+ #archive .entry:not(:active) .tile-open{background:#051025b8;transform:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.still) .project-photos .icon{transition:transform .32s cubic-bezier(.17,.82,.26,1)}
+ html:not(.still) #archive .entry:active .tile-open{transform:scale(.9)}
+}
+/* Dial and chapter accents */
+.studio .tracks{transition:color .48s}
+.studio[data-scene=agents]{--stage-hue:#aa9aff}
+.studio[data-scene=brew],.studio[data-scene=arm]{--stage-hue:#f6bd73}
+.studio[data-scene=iot]{--stage-hue:#63e2cf}
+.studio[data-scene=stack]{--stage-hue:#6fbcff}
+.studio[data-scene=vision]{--stage-hue:#84dcff}
+.studio .pulse{stroke:var(--stage-hue,var(--accent));filter:drop-shadow(0 0 4px var(--stage-hue,var(--accent)))}
+[data-theme=light] .studio .pulse{stroke:var(--signal);filter:none}
+.studio .field:before{position:absolute;inset:0;content:"";background:radial-gradient(ellipse at 52% 58%,color-mix(in srgb,var(--stage-hue,var(--signal)) 15%,transparent),transparent 62%)}
+.studio .stage-number{font-variant-numeric:tabular-nums}
+.studio .stage-caption{gap:9px}
+.stage-number:after{content:"";display:inline-block;width:clamp(13px,4cqw,22px);height:1px;background:linear-gradient(90deg,var(--gold),var(--accent));margin-left:9px;vertical-align:middle}
+#enlarge{min-width:40px;min-height:40px}
+@container(max-width:301px){.studio .stage-caption{gap:6px}.stage-number:after{margin-left:6px;width:10px}}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.still) .studio .pulse{transition:stroke .54s}
+ html:not(.still) .hero .studio .tracks{transition:translate .4s ease-out}
+ html:not(.still) .hero .studio .tracks{translate:var(--ox,0) var(--oy,0)}
+ html:not(.still) .job:first-child .role-row:first-child:after{content:'';position:absolute;left:calc(0px - var(--rail) - 5px);top:.55rem;width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 1px var(--accent);opacity:0}
+ html:not(.still) .job:first-child .role-row.in-frame:first-child:after{animation:job-signal 3.8s cubic-bezier(.28,.45,.53,1) infinite}
+ @media(max-width:900px){html:not(.still) .job:first-child .role-row:first-child:after{top:.48rem}}
+}
+@keyframes job-signal{0%{transform:scale(.85);opacity:.8}44%,100%{transform:scale(2.65);opacity:0}}
+@media(max-width:760px){
+ .split{grid-template-columns:minmax(0,1fr)}
+ .split article{min-width:0;overflow-wrap:anywhere}
+ #research .study-path{gap:clamp(2px,1.24vw,7px)}
+ .study-path .icon{flex-shrink:1;min-width:0}
+ #research .study-path span{font-size:clamp(.66rem,3vw,.79rem)}
+ .job-copy.career{border-left-color:var(--line)}
+ .ed-heading,.ed-copy,.ed-copy h3,.ed-study .ed-open{min-width:0;overflow-wrap:anywhere}
+ .ed-heading{flex-wrap:wrap;gap:.35rem .7rem}
+ .ed-open>span{flex:none}
+ .ed-top{gap:.4rem 1rem}
+ .search,.search input{min-width:0}
+}
+@media(max-width:359px){
+ .actions{flex-wrap:wrap}
+ .actions .primary{padding-inline:.62rem;gap:.32rem}
+ .actions .primary .icon{width:1rem;flex:none}
+ .head{column-gap:2px}
+ .head .modes{flex-wrap:wrap}
+ .ed-heading strong{font-size:1.02rem}
+ #research .study-path{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));text-align:center}
+ #research .study-path .icon{display:none}
+ #research .study-path span{font-size:.675rem}
+}
+@media(max-width:305px){
+ .job:first-child .role-row h4{font-size:1.12rem}
+ .head .modes .contact-link,.hero .divider,.actions .primary .icon{display:none}
+ .actions .primary{margin-right:0}
+ .actions .icon-button{width:33px}
+ h1#name{font-size:15vw}
+ .ready #menu{display:grid}
+ .job-links{gap:0 .78rem}
+ .brand{max-width:46px}
+ .role{font-size:1rem}
+ #nav.open{padding-inline:12px}
+ .ed-top{flex-wrap:wrap}
+ #certs .credential:not(.newest){grid-template-columns:48px minmax(0,1fr) 16px}
+ #certs .newest{overflow-wrap:anywhere}
+ #contact .address{flex-wrap:wrap}
+}
+/* A second, smaller view of the monogram for the final section. */
+#contact.wrap{padding-top:clamp(2.1rem,3.3vw,3.4rem)}
+.connect{display:grid;grid-template-columns:minmax(0,1fr) clamp(204px,23vw,332px);align-items:center}
+.connect-copy{min-width:0}
+.connect-label{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem 1.8rem}
+.local-time{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font:400 .78rem/1.5 var(--mono)}
+.local-time .icon{color:var(--accent);width:16px;height:16px}
+.local-time time{color:var(--fg)}
+.return-orbit{position:relative;isolation:isolate;display:grid;place-items:center;grid-template-rows:auto 32px;width:100%;border-radius:24px;color:var(--fg)}
+.return-orbit:before{position:absolute;content:"";inset:-10%;z-index:-1;background:radial-gradient(closest-side at 50% 44%,var(--blueglow),transparent);pointer-events:none}
+.return-orbit canvas{width:100%;aspect-ratio:1.5;height:auto;grid-area:1/1}
+.kp-end{grid-area:1/1;width:23%}
+.return-orbit>span{display:flex;align-items:center;gap:.51rem;font-size:.91rem;font-weight:700;color:var(--accent)}
+.return-orbit .icon{width:16px;height:16px;transform:rotate(-90deg)}
+#contact .address a{font-size:clamp(1.35rem,4.04vw,3.8rem);font-variant-ligatures:none}
+#contact .footer-row .links a{gap:7px}
+#contact .signoff{margin-top:1.7rem}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.still) .return-orbit .icon,html:not(.still) .kp-end{transition:transform .32s ease-out}
+ .return-orbit:is(:hover,:focus-visible) .icon{transform:translateY(-3px) rotate(-90deg)}
+ .return-orbit:is(:hover,:focus-visible) .kp-end{transform:scale(1.1)}
+}
+@media(max-width:760px){
+ .connect{grid-template-columns:minmax(0,1fr)}
+ .return-orbit{width:min(230px,85%);justify-self:center;margin-top:1.4rem}
+ #contact .address a{font-size:clamp(1rem,6.22vw,2.5rem)}
+ .connect-label{justify-content:space-between;gap:.5rem}
+ .connect-label .kicker{font-size:.8rem;gap:9px}
+ .local-time{font-size:.69rem;gap:4px}
+ .local-time .icon{width:14px}
+ #contact .footer-row .links{gap:.5rem 1rem;width:100%;justify-content:space-between;flex-wrap:wrap}
+ #contact .footer-row .links a{font-size:.94rem}
+ #contact .signoff{margin-top:1.45rem}
+}
+@media(max-width:365px){
+ .connect-label .kicker:before{width:18px}
+ .connect-label .kicker{font-size:.74rem}
+ #contact .footer-row .links{gap:.38rem .65rem}
+ #contact .footer-row .links a{font-size:.85rem}
+ #contact .signoff{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 1rem}
+}
+#project-tag{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1rem;line-height:1.47;align-items:baseline}
+#project-tag>span:first-child{text-wrap:balance;overflow-wrap:anywhere}
+#project-tag>span+span{color:var(--muted);white-space:nowrap;letter-spacing:0}
+@media(max-width:380px){#project-tag{gap:.6rem}}
+@media(max-width:680px){
+ #project-info .links{row-gap:0}
+ #project-info .project-photos{gap:9px}
+ #archive .filters{container-type:normal}
+ #archive .filters button:not(:first-child){padding-inline:.21rem}
+}
+@media(max-width:760px){
+ #research .byline{text-wrap:pretty}
+ #research .experiment{min-width:0}
+ #research .links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem .85rem}
+ #research .links a{font-size:clamp(.83rem,3.68vw,.985rem);min-height:44px}
+ #research .links .icon{flex-shrink:0}
+}
+.studio .tracks{pointer-events:none}
+.tracks .satellite,.tracks .beacon{stroke-width:5.2;stroke-linecap:round;stroke-dasharray:.025 99.975;--phase:-45;stroke-dashoffset:var(--phase);stroke:var(--gold)}
+.tracks .satellite{filter:drop-shadow(0 0 3px var(--gold))}
+.tracks .meridian{stroke-width:1.2;stroke:var(--stage-hue,var(--accent));opacity:.22}
+.tracks .pulse-s{stroke-width:2;stroke:var(--stage-hue,var(--accent));stroke-dasharray:.36 1.3 .75 .9 1.1 .54 2.15 92.9;--phase:-4;stroke-dashoffset:var(--phase);opacity:.82;stroke-linecap:round}
+.tracks .beacon{--phase:-11.05;stroke:var(--accent)}
+[data-theme=light] .tracks .meridian{stroke:var(--signal)}
+.studio .tracks .cross-track{opacity:.92}
+@media(prefers-reduced-motion:no-preference){
+ .studio.playing .satellite{animation:revolution 17s linear infinite reverse}
+ .studio.playing .beacon,.studio.playing .pulse-s{animation:revolution 12s linear infinite reverse}
+ .studio .tracks .cross-track{transition:opacity .45s}
+ .studio.seeking .cross-track{opacity:.36}
+}
+@keyframes revolution{to{stroke-dashoffset:calc(var(--phase) - 100)}}
+@keyframes wash-light{from{transform:translateX(-110%) skewX(-22deg)}to{transform:translateX(160%) skewX(-22deg)}}
+@media(prefers-reduced-motion:no-preference) and (hover:hover){
+ #certs a.credential .proof-thumb,.ed-study,.ed-heading{isolation:isolate}
+ #certs .proof-thumb{position:relative;overflow:hidden}
+ #certs .proof-thumb:after{content:'';position:absolute;inset:0;transform:translateX(-110%);background:linear-gradient(100deg,transparent 22%,#ffffff73,transparent 63%);pointer-events:none}
+ html:not(.still) #certs a.credential:is(:hover,:focus-visible) .proof-thumb:after{animation:wash-light .81s ease-out}
+ html:not(.still) .ed-study .ed-lab{transform:scale(.967);transition:transform .62s cubic-bezier(.21,.78,.21,1)}
+ html:not(.still) .ed-study:is(:hover,:focus-within) .ed-lab{transform:scale(1)}
+}
 /* Noto Sans Thai © 2010, 2012–2020 Google Inc., 2015–2020 Google LLC. SIL Open Font License 1.1 reproduced below. */
 @font-face{font-family:TokenThai;src:url(assets/fonts/thai.woff) format("woff");font-style:normal;font-weight:700;font-display:swap}
 
@@ -1904,6 +2164,7 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
  <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
  <symbol id="gh" viewBox="0 0 24 24"><path d="M12 .8a11.5 11.5 0 0 0-3.64 22.4c.58.1.79-.25.79-.55v-2.1c-3.21.69-3.89-1.36-3.89-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.16.08 1.77 1.18 1.77 1.18 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.56-.3-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.51-1.47.11-3.07 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.19-1.49 3.16-1.18 3.16-1.18.63 1.6.23 2.78.12 3.07.74.81 1.18 1.84 1.18 3.1 0 4.43-2.7 5.4-5.27 5.69.42.36.78 1.06.78 2.14v3.12c0 .31.21.66.8.55A11.5 11.5 0 0 0 12 .8Z"/></symbol>
  <symbol id="li" viewBox="0 0 24 24"><path d="M20.5 2h-17A1.5 1.5 0 0 0 2 3.5v17A1.5 1.5 0 0 0 3.5 22h17a1.5 1.5 0 0 0 1.5-1.5v-17A1.5 1.5 0 0 0 20.5 2ZM8 19H5V9.5h3ZM6.5 8.2a1.73 1.73 0 1 1 0-3.46 1.73 1.73 0 0 1 0 3.46ZM19 19h-3v-4.6c0-1.1 0-2.52-1.55-2.52-1.56 0-1.8 1.2-1.8 2.44V19H9.7V9.5h2.84v1.3h.04a3.1 3.1 0 0 1 2.82-1.54c3.01 0 3.6 1.97 3.6 4.54Z"/></symbol>
+ <symbol id="medal" viewBox="0 0 24 24"><circle cx="12" cy="14" r="7.2"/><path d="M7.7 8 3.9 2.3h5.3l2.9 4.5M16.3 8l3.8-5.7h-5.3l-2.9 4.5"/><path d="m12 9.7 1.2 2.7 3 .3-2.2 1.9.6 3-2.6-1.5-2.6 1.5.6-3-2.2-1.9 3-.3Z" stroke="none" fill="currentColor"/></symbol>
  <symbol id="diagonal" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
  <symbol id="cycle" viewBox="0 0 24 24"><path d="M3 11a9 9 0 0 1 16-5l2 3M21 4v5h-5M3 20v-5h5m13-2a9 9 0 0 1-16 5l-2-3"/></symbol>
  <symbol id="award" viewBox="0 0 24 24"><path d="M7 15 5 22l7-3 7 3-2-7"/><circle cx="12" cy="9" r="7"/><path d="m9.7 9 1.5 1.5L14.6 7"/></symbol>
@@ -1938,7 +2199,7 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
 </svg>
 <header class="wrap head">
  <a class="brand" href="#top" aria-label="Kunakorn Pruksakorn, home">
-  <svg viewBox="0 0 72 40" aria-hidden="true"><g transform="translate(7 2) skewX(-10)">
+  <svg viewBox="0 0 72 40" aria-hidden="true"><g id="kp-symbol" transform="translate(7 2) skewX(-10)">
    <path fill="currentColor" d="M0 0h8v14L22 0h10L15 17l17 19H21L8 21v15H0Z"/>
    <path fill="var(--signal)" d="M33 0h15a12 12 0 0 1 0 24h-7v12h-8V16.5h15a4.5 4.5 0 0 0 0-9H26Z"/>
    <circle fill="var(--signal)" cx="59.5" cy="32" r="4.5"/>
@@ -1961,7 +2222,7 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
    <p class="kicker">Hi, I’m Mart</p>
    <h1 id="name">Kunakorn<br>Pruksakorn<span>.</span></h1>
    <p class="role">Assistant Manager <span>·</span> AI Engineer</p>
-   <p class="bio">I build AI tools with the teams who use them at <strong>MTS&nbsp;Gold&nbsp;Group</strong>. These days I work on payment matching and internal support. I got my start on a brewery production line.</p>
+   <p class="bio">I started out programming controllers at a brewery. Today I build tools at <strong>MTS&nbsp;Gold&nbsp;Group</strong> that help people check payments and track requests in chat.</p>
    <div class="actions">
     <a class="primary" href="#projects"><svg class="icon grid" viewBox="0 0 24 24" aria-hidden="true"><use href="#grid"/></svg> View projects</a>
     <span class="divider"></span>
@@ -1981,6 +2242,12 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
       <ellipse rx="292" ry="148" pathLength="100" class="orbit"/>
       <ellipse rx="292" ry="148" pathLength="100" class="pulse"/>
       <ellipse rx="310" ry="164" pathLength="100" class="ticks"/>
+      <ellipse rx="310" ry="164" pathLength="100" class="satellite"/>
+     </g>
+     <g class="cross-track" transform="translate(301 292) rotate(23)">
+      <ellipse rx="282" ry="121" class="meridian"/>
+      <ellipse rx="282" ry="121" pathLength="100" class="pulse-s"/>
+      <ellipse rx="282" ry="121" pathLength="100" class="beacon"/>
      </g>
     </svg>
     <div class="model" role="img" data-art="robot" aria-label="An AI accelerator with eight memory packages around a silicon die."></div>
@@ -2018,11 +2285,11 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
     </div>
     <div class="job-copy career">
      <div class="role-row"><h4>Assistant Manager</h4><span class="date">Dec 2026 – Present</span></div>
-     <p>I set priorities for our AI, data and software projects. I also write code and test changes with the people who use our tools.</p>
-     <p>Right now I’m working with our compliance team on M-Lens. Reviewers need to see a flagged transaction, the customer’s profile and relevant news together. We’re designing that view around the cases they review each day.</p>
+     <p>I set priorities for our AI, data and software projects. I still write code and test changes with the people who use our tools.</p>
+     <p>I’m working with our compliance team on M-Lens. We’re designing a screen where reviewers can check a flagged trade against the customer’s profile and relevant news.</p>
      <div class="role-row"><h4>Senior AI Engineer</h4><span class="date">Aug – Dec 2026</span></div>
-     <p>I built our ticketing platform and connected it to Mochi, a chat assistant. Colleagues can look up a ticket or ask how to submit a request without leaving the conversation.</p>
-     <p>For gold buybacks, I worked through bank records with branch staff. We used missing and duplicate payments to test which matches the software could make and which needed a second look.</p>
+     <p>I built our ticketing system and connected it to Mochi, a chat assistant. Colleagues can check a ticket or ask how to file a request.</p>
+     <p>For gold buybacks, branch staff walked me through missing and duplicate payments. We used those cases to decide which bank transfers the tool could match automatically and which ones needed a second look.</p>
      <div class="job-links"><a href="#p-request-tracking">Mochi &amp; tickets <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a><a href="#p-reconciliation">Reconciliation <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a></div>
     </div>
    </article>
@@ -2034,9 +2301,10 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
     </div>
     <div class="job-copy career">
      <div class="role-row"><h4>Electrical &amp; Automation Engineer</h4><span class="date">Feb 2022 – Jun 2026</span></div>
-     <p>I maintained Siemens S7-1500 controllers and Braumat SCADA on the production lines. When a controller reported a battery fault, the maintenance team needed to know which cabinet to visit. I built a dashboard that showed them where to start.</p>
-     <p>I built a RAG assistant so engineers could search Braumat manuals and I/O lists by asking a question. I also used production data to forecast CO₂ demand and monitor unusual readings.</p>
-     <div class="job-links"><a href="#p-plc-batteries">PLC monitoring <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a><a href="#p-flare">Flare gas <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a><a href="#p-co2-forecast">CO₂ forecast <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a></div>
+     <p>I looked after Siemens S7-1500 controllers and Braumat SCADA on the production lines. A low battery alarm often meant walking out to the line to find the right cabinet.</p>
+     <p>I built a dashboard that showed the maintenance team which PLC raised the alarm and how often it had happened. That project won first prize at Boon Rawd Excellence in Manufacturing in 2025.</p>
+     <p>Later, I used OCR and vector search to build a RAG assistant for our Braumat manuals and I/O lists. I also used production history to forecast CO₂ demand.</p>
+     <div class="job-links"><a href="#p-plc-batteries">PLC alerts <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a><a href="#p-flare">Flare gas <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a><a href="#p-co2-forecast">CO₂ forecast <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a></div>
     </div>
    </article>
   </div>
@@ -2220,11 +2488,11 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
    <div class="date">SSRN preprint · May 2026</div>
    <h3>How five AI agents selected stocks</h3>
    <p class="byline">Kunakorn Pruksakorn &amp; Ekarat Rattagan · NIDA</p>
-   <p>For my master’s project I used LangGraph to run five language model agents on the same set of U.S. technology stocks. Each agent looked for something different. I combined their scores to choose five stocks a week.</p>
+   <p>For my master’s project at NIDA, I gave five agents the same list of U.S. tech stocks. One read the news, another checked price momentum. I used LangGraph to combine their scores into five weekly picks.</p>
    <div class="study-path" aria-label="Research design">
     <span><b>90</b>stocks</span><svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg><span><b>5</b>agents</span><svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg><span><b>5</b>picks</span><svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg><span><b>9</b>weeks</span>
    </div>
-   <p>I compared the picks with three benchmarks. Nine weeks gave me a close look at how the agents made decisions, but it’s a short test for an investment strategy.</p>
+   <p>I tracked the picks against three benchmarks for nine weeks. That gave me a chance to study where the agents disagreed. It’s too short a period to draw conclusions about long-term returns.</p>
    <div class="experiment">
     <h4>The five agents</h4>
     <div class="agent-picks" role="group" aria-label="Explore research agents">
@@ -2275,11 +2543,11 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
        </span>
        <span class="tile-meta"><span class="micro">Operations</span><span class="date">2026</span></span>
        <span class="tile-title">Payment reconciliation</span>
-       <span class="tile-note">An order at 23:58 and a payment at 00:02 can land in different reports. I’m building a way to review them together.</span>
+       <span class="tile-note">An order at 23:58 can look unpaid if the transfer lands at 00:02. I’m building a way to check both days together.</span>
        <span class="tile-tools">Python / FastAPI / PostgreSQL</span>
       </summary>
       <div class="info">
-       <p>An order and its payment can fall on opposite sides of midnight. Looking at one day’s report in isolation makes the order look unpaid.</p>
+       <p>When a payment crosses midnight, the order and the transfer can land in separate daily reports. Try adding the next day’s bank file below.</p>
        <div class="example" data-demo="dates">
         <span class="micro">Example · Fictional records</span>
         <div class="row"><strong>Order A17</strong><time datetime="2026-06-30T23:58:00+07:00">30 Jun · 23:58</time></div>
@@ -2287,7 +2555,7 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
         <p role="status">The June 30 report shows an order with no payment.</p>
         <button type="button" aria-pressed="false">Include July 1</button>
        </div>
-       <p>Our team is building a review screen that puts the two records side by side. Rules handle the matching. I’m testing whether a local language model can draft a useful explanation for the reviewer, who checks it against the original records.</p>
+       <p>Our matching rules compare the two records. For exceptions, I’m testing whether a local language model can suggest what to check next. The reviewer can see the original records alongside the explanation.</p>
        <div class="chips"><span>Python</span><span>FastAPI</span><span>PostgreSQL</span><span>Local LLMs</span></div>
       </div>
     </details>
@@ -2299,12 +2567,12 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
        </span>
        <span class="tile-meta"><span class="micro">Operations</span><span class="date">2026</span></span>
        <span class="tile-title">Daily sales reports</span>
-       <span class="tile-note">I automated the daily TikTok Shop export. A date in each filename makes a missing report easy to spot.</span>
+       <span class="tile-note">I automated the TikTok Shop export so the sales team could spot a missing day by scanning the folder.</span>
        <span class="tile-tools">n8n / TikTok Shop API</span>
       </summary>
       <div class="info">
-       <p>I set up a daily workflow to pull sales reports from TikTok Shop through its API and save them in a shared folder.</p>
-       <p>The date is part of each filename. A teammate can check which days are there and spot a missing report without opening every file.</p>
+       <p>I set up n8n to pull a sales report from the TikTok Shop API each day and save it in a shared folder.</p>
+       <p>I put the date in each filename. That way, a teammate can see which days are missing without opening any reports.</p>
        <div class="chips"><span>TikTok Shop API</span><span>n8n</span><span>Docker</span></div>
       </div>
     </details>
@@ -2316,12 +2584,12 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
        </span>
        <span class="tile-meta"><span class="micro">Operations</span><span class="date">2026</span></span>
        <span class="tile-title">Mochi &amp; the ticket desk</span>
-       <span class="tile-note">Colleagues can ask Mochi about a ticket in chat. It checks the request through the same API the ticket desk uses.</span>
+       <span class="tile-note">“What’s the status of my ticket?” Mochi checks the same record the support team updates.</span>
        <span class="tile-tools">Ticketing API / Chat / LLMs</span>
       </summary>
       <div class="info">
-       <p>I built a request tracker so people could submit a ticket, see who was handling it and check its status in one place.</p>
-       <p>I connected Mochi to the ticketing API. It can check a ticket or explain how to file a request. Rules handle routine questions. When a question needs a language model, Mochi masks personal details first.</p>
+       <p>I built our ticketing app and connected Mochi to its API. When someone asks about a request, the answer comes from the same record the support team updates.</p>
+       <p>Mochi answers routine questions with rules. When a question needs a language model, the app masks personal details before sending it on.</p>
        <div class="chips"><span>Ticketing API</span><span>LLMs</span><span>Workflow automation</span></div>
       </div>
     </details>
@@ -2329,21 +2597,22 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
       <summary>
        <span class="tile-art" data-art="segmentation">
         <img src="assets/projects/thai-words.webp" alt="" width="720" height="480" loading="lazy" decoding="async">
+        <span class="tile-prize"><svg class="icon medal" viewBox="0 0 24 24" aria-hidden="true"><use href="#medal"/></svg> 2nd · Private leaderboard</span>
         <span class="tile-open" aria-hidden="true"><svg class="icon diagonal" viewBox="0 0 24 24" aria-hidden="true"><use href="#diagonal"/></svg></span>
        </span>
        <span class="tile-meta"><span class="micro">AI &amp; NLP</span><span class="date">2026</span></span>
        <span class="tile-title">Thai word segmentation</span>
-       <span class="tile-note">I trained a model to find word boundaries in Thai text, one character at a time. It placed second on the private leaderboard.</span>
+       <span class="tile-note">Thai text rarely has spaces between words. I trained a model to spot where each new word starts.</span>
        <span class="tile-tools">PyTorch / BiLSTM / LST20</span>
       </summary>
       <div class="info">
-       <p>In Thai, several words can run together without a space. I used the LST20 corpus to train a character-level BiLSTM to label word boundaries.</p>
+       <p>I used the LST20 corpus to train a BiLSTM on Thai characters. For each character, the model estimates how likely it is to start a word.</p>
        <div class="example" data-demo="words">
         <span class="micro">Hand-segmented example</span>
         <p class="words" lang="th" aria-live="polite">ตรวจสอบยอดชำระเงิน</p>
         <button type="button" aria-pressed="false">Show word boundaries</button>
        </div>
-       <p>I adjusted the threshold for marking the start of a word. My entry placed second on the challenge’s private leaderboard.</p>
+       <p>I tuned the threshold that turns those scores into word boundaries. My entry placed second on the private leaderboard.</p>
        <div class="chips"><span>PyTorch</span><span>BiLSTM</span><span>LST20</span></div>
        <div class="links"><a href="https://github.com/KunakornMart/thai-word-segmentation"><svg class="icon gh" viewBox="0 0 24 24" aria-hidden="true"><use href="#gh"/></svg> View code</a><a href="https://www.kaggle.com/competitions/super-ai-engineer-ss-6-word-segmentation/leaderboard"><svg class="icon link" viewBox="0 0 24 24" aria-hidden="true"><use href="#link"/></svg> Leaderboard</a></div>
       </div>
@@ -2356,12 +2625,12 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
        </span>
        <span class="tile-meta"><span class="micro">AI &amp; NLP</span><span class="date">2026</span></span>
        <span class="tile-title">Thai election form OCR</span>
-       <span class="tile-note">I extracted vote counts from 846 scanned pages, including numbers written out in Thai, and checked the row count.</span>
+       <span class="tile-note">A vote count might appear as Thai numerals or in words. My OCR pipeline read both across 846 scanned pages.</span>
        <span class="tile-tools">Python / OCR / Vision models</span>
       </summary>
       <div class="info">
-       <p>The same vote count can appear as Thai numerals or as words. I built a pipeline to read both from scanned forms and convert them to digits.</p>
-       <p>The challenge covered 300 documents across 846 page images. I also checked that the output contained the 10,053 rows the submission required.</p>
+       <p>The challenge covered 300 documents. I used a vision model to read the vote counts and converted written Thai numbers into digits.</p>
+       <p>I checked the output against the required 10,053 rows. That check could catch a missing row, though a misread digit could still get through.</p>
        <div class="chips"><span>Python</span><span>OCR</span><span>Vision LLMs</span></div>
        <div class="links"><a href="https://github.com/KunakornMart/AgenticPipelineHackathon_ThaiElectionOCR"><svg class="icon gh" viewBox="0 0 24 24" aria-hidden="true"><use href="#gh"/></svg> View code</a></div>
       </div>
@@ -2373,13 +2642,13 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
         <span class="tile-open" aria-hidden="true"><svg class="icon diagonal" viewBox="0 0 24 24" aria-hidden="true"><use href="#diagonal"/></svg></span>
        </span>
        <span class="tile-meta"><span class="micro">AI &amp; NLP</span><span class="date">2026</span></span>
-       <span class="tile-title">FahMai product support</span>
-       <span class="tile-note">A retrieval system looks up product pages and store policies before answering questions in Thai.</span>
+       <span class="tile-title">FahMai store support</span>
+       <span class="tile-note">For 100 Thai support questions, I had the model look up the store’s own policies before choosing an answer.</span>
        <span class="tile-tools">Python / RAG / Thai NLP</span>
       </summary>
       <div class="info">
-       <p>FahMai was a fictional electronics store with product pages, branch information and policies written in Thai.</p>
-       <p>For each of 100 support questions, my pipeline retrieved the relevant passages and used them to choose one of ten possible answers.</p>
+       <p>FahMai was a fictional electronics store in a hackathon. The reference material included Thai product descriptions, branch details and store policies.</p>
+       <p>I built a retrieval pipeline to find the relevant passages for each question. The model used those passages to choose from ten possible answers.</p>
        <div class="chips"><span>Python</span><span>RAG</span><span>Thai NLP</span></div>
        <div class="links"><a href="https://github.com/KunakornMart/superai-fahmai-rag-challenge"><svg class="icon gh" viewBox="0 0 24 24" aria-hidden="true"><use href="#gh"/></svg> View code</a></div>
       </div>
@@ -2392,12 +2661,12 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
        </span>
        <span class="tile-meta"><span class="micro">AI &amp; NLP</span><span class="date">2025</span></span>
        <span class="tile-title">ThaiSarc_V1</span>
-       <span class="tile-note">We annotated 1,028 Thai news headlines for sarcasm. I used the dataset to compare several language models.</span>
+       <span class="tile-note">Four annotators read 1,028 Thai headlines for sarcasm. I tested how closely different models matched their labels.</span>
        <span class="tile-tools">WangchanBERTa / CNN / GPT</span>
       </summary>
       <div class="info">
-       <p>We put together 1,028 political headlines from 12 Thai news sources. Four annotators labeled them for sarcasm. The final dataset contains 514 examples of each class.</p>
-       <p>I compared CNN, GRU and BiLSTM models with WangchanBERTa and GPT models. A fine-tuned GPT-4o reached an F1 score of 89.17% on this task. The repository includes the labels and experiment notes.</p>
+       <p>We collected political headlines from 12 Thai news outlets. Four people annotated them, leaving 514 sarcastic headlines and 514 non-sarcastic ones in the dataset.</p>
+       <p>I compared CNN, GRU and BiLSTM models with WangchanBERTa and GPT models. On this dataset, a fine-tuned GPT-4o reached an F1 score of 89.17%. The repository includes our labels and experiment notes.</p>
        <div class="chips"><span>WangchanBERTa</span><span>CNN</span><span>BiLSTM</span><span>GPT-4o</span></div>
        <div class="links"><a href="https://github.com/KunakornMart/ThaiSarc_V1"><svg class="icon gh" viewBox="0 0 24 24" aria-hidden="true"><use href="#gh"/></svg> View code</a></div>
       </div>
@@ -2410,12 +2679,12 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
        </span>
        <span class="tile-meta"><span class="micro">AI &amp; NLP</span><span class="date">2025</span></span>
        <span class="tile-title">Weekly stock selection</span>
-       <span class="tile-note">Five agents scored the same 90 stocks. I tracked their weekly picks against three benchmarks for nine weeks.</span>
+       <span class="tile-note">Five agents ranked 90 U.S. tech stocks. I followed their weekly picks for nine weeks and compared them with three benchmarks.</span>
        <span class="tile-tools">LangGraph / Llama / Python</span>
       </summary>
       <div class="info">
-       <p>I used LangGraph to coordinate five agents. They scored 90 U.S. technology stocks on momentum, news catalysts, technical signals, liquidity and risk.</p>
-       <p>The combined scores produced a five-stock portfolio each week. I followed it for nine weeks in 2025. The preprint describes how I weighted the scores and compared the results with three benchmarks.</p>
+       <p>I used LangGraph to give five agents the same list of stocks. Each looked at a different factor, from price momentum and news to liquidity and risk.</p>
+       <p>I combined their scores to select five stocks each week. The preprint covers the weights, the benchmarks and the limits of a nine-week study.</p>
        <div class="chips"><span>Python</span><span>LangGraph</span><span>Llama 3.3</span><span>Groq</span></div>
        <div class="links"><a href="https://github.com/KunakornMart/AgenticAI-Stock-Selection"><svg class="icon gh" viewBox="0 0 24 24" aria-hidden="true"><use href="#gh"/></svg> View code</a><a href="https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6837695"><svg class="icon link" viewBox="0 0 24 24" aria-hidden="true"><use href="#link"/></svg> Read preprint</a><a href="#research"><svg class="icon link" viewBox="0 0 24 24" aria-hidden="true"><use href="#link"/></svg> Study notes</a></div>
       </div>
@@ -2424,18 +2693,19 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
       <summary>
        <span class="tile-art" data-art="plc-batteries">
         <img src="assets/projects/plc-batteries.webp" alt="" width="720" height="480" loading="lazy" decoding="async">
+        <span class="tile-prize"><svg class="icon medal" viewBox="0 0 24 24" aria-hidden="true"><use href="#medal"/></svg> BEM · First prize</span>
         <span class="tile-open" aria-hidden="true"><svg class="icon diagonal" viewBox="0 0 24 24" aria-hidden="true"><use href="#diagonal"/></svg></span>
        </span>
        <span class="tile-meta"><span class="micro">Industrial</span><span class="date">2025</span></span>
-       <span class="tile-title">PLC battery monitoring</span>
-       <span class="tile-note">A single dashboard helped the maintenance team find the controller behind a battery warning and check its fault history.</span>
+       <span class="tile-title">PLC battery alerts</span>
+       <span class="tile-note">When a battery alarm came in, maintenance could see which controller to check and whether it had raised the same alarm before.</span>
        <span class="tile-tools">Siemens / Node-RED / Power BI</span>
       </summary>
       <div class="info">
-       <p>A PLC could report a low backup battery, but the maintenance team had to find the controller that raised the warning.</p>
-       <p>I brought those signals and the fault history into a single dashboard. The project won first prize at Boon Rawd Excellence in Manufacturing in 2025.</p>
+       <p>A battery alarm told us something needed attention. The next question was always which controller to visit.</p>
+       <p>I brought the PLC signals and fault history into one dashboard. Maintenance could check for repeat warnings before heading to the line. The project won first prize at Boon Rawd Excellence in Manufacturing in 2025.</p>
        <div class="chips"><span>Siemens S7-1500</span><span>Node-RED</span><span>Power BI</span></div>
-       <div class="links"><a data-picture href="node-red.jpg"><svg class="icon expand" viewBox="0 0 24 24" aria-hidden="true"><use href="#expand"/></svg> Dashboard photo</a></div>
+       <div class="links project-photos"><a data-picture href="node-red.jpg"><img loading="lazy" decoding="async" width="100" height="68" src="node-red.jpg" alt=""><span>Dashboard photo</span><svg class="icon expand" viewBox="0 0 24 24" aria-hidden="true"><use href="#expand"/></svg></a></div>
       </div>
     </details>
     <details class="entry" id="p-suggestions" data-group="Industrial" data-meta="Workflow automation">
@@ -2445,13 +2715,13 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
         <span class="tile-open" aria-hidden="true"><svg class="icon diagonal" viewBox="0 0 24 24" aria-hidden="true"><use href="#diagonal"/></svg></span>
        </span>
        <span class="tile-meta"><span class="micro">Industrial</span><span class="date">2025–26</span></span>
-       <span class="tile-title">Routing staff suggestions</span>
-       <span class="tile-note">A suggestion can mention several departments. I combined keyword rules with a language model to route each note.</span>
+       <span class="tile-title">Staff suggestion routing</span>
+       <span class="tile-note">A note about a production issue might mention several teams. I built a workflow to route it by topic.</span>
        <span class="tile-tools">n8n / Language models</span>
       </summary>
       <div class="info">
-       <p>Employee suggestions often mention several departments in the same note. I used n8n to sort the suggestions by topic and route them to the right team.</p>
-       <p>The workflow combined keyword rules with a language model that could read the full suggestion for context.</p>
+       <p>I built an n8n workflow to sort employee suggestions by topic. Department names alone could be misleading when a note mentioned several teams.</p>
+       <p>I combined keyword rules with a language model that read the full suggestion before the workflow routed it.</p>
        <div class="chips"><span>n8n</span><span>Text classification</span><span>LLMs</span></div>
       </div>
     </details>
@@ -2462,13 +2732,13 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
         <span class="tile-open" aria-hidden="true"><svg class="icon diagonal" viewBox="0 0 24 24" aria-hidden="true"><use href="#diagonal"/></svg></span>
        </span>
        <span class="tile-meta"><span class="micro">Industrial</span><span class="date">2024–25</span></span>
-       <span class="tile-title">Forecasting CO₂ demand</span>
-       <span class="tile-note">I used production history to estimate how much CO₂ the brewery would need and compared each forecast with actual use.</span>
+       <span class="tile-title">CO₂ demand forecast</span>
+       <span class="tile-note">How much CO₂ would the brewery need? I used production history to make a forecast and checked it against actual use.</span>
        <span class="tile-tools">Python / Pandas / Time series</span>
       </summary>
       <div class="info">
-       <p>I used production history to estimate how much CO₂ the brewery would need.</p>
-       <p>We compared the forecast with actual consumption so the production team could see when usage moved away from its usual pattern and investigate the change.</p>
+       <p>The production team needed an estimate of upcoming CO₂ demand. I built a time series forecast from past production and consumption records.</p>
+       <p>Once the actual readings came in, we could see when consumption moved away from the forecast and which periods were worth a closer look.</p>
        <div class="chips"><span>Python</span><span>Pandas</span><span>Time series</span></div>
       </div>
     </details>
@@ -2479,13 +2749,13 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
         <span class="tile-open" aria-hidden="true"><svg class="icon diagonal" viewBox="0 0 24 24" aria-hidden="true"><use href="#diagonal"/></svg></span>
        </span>
        <span class="tile-meta"><span class="micro">Industrial</span><span class="date">2024–25</span></span>
-       <span class="tile-title">Production costs and usage</span>
-       <span class="tile-note">I brought production, CO₂ use and cost records into the same view so the team could compare the same period.</span>
+       <span class="tile-title">CO₂ use and cost</span>
+       <span class="tile-note">I lined up the brewery’s CO₂ readings, production volumes and costs so staff could compare the same period.</span>
        <span class="tile-tools">Grafana / Power BI / PLC</span>
       </summary>
       <div class="info">
-       <p>The plant had readings from the production lines and costs in separate records. I brought them together in dashboards for the factory team.</p>
-       <p>Staff could compare CO₂ usage with the associated costs alongside the production data for the same period.</p>
+       <p>The production lines logged readings separately from the cost records. I brought the two sources together in Grafana and Power BI.</p>
+       <p>When a cost figure stood out, the team could look up how much the line produced and how much CO₂ it used during that period.</p>
        <div class="chips"><span>Power BI</span><span>Grafana</span><span>PLC data</span></div>
       </div>
     </details>
@@ -2496,13 +2766,13 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
         <span class="tile-open" aria-hidden="true"><svg class="icon diagonal" viewBox="0 0 24 24" aria-hidden="true"><use href="#diagonal"/></svg></span>
        </span>
        <span class="tile-meta"><span class="micro">Data</span><span class="date">2024</span></span>
-       <span class="tile-title">Streaming analytics</span>
-       <span class="tile-note">I built a live dashboard that filters incoming events by region and gender. Kafka feeds a pipeline of joins and time windows.</span>
+       <span class="tile-title">Live event analytics</span>
+       <span class="tile-note">I built a Streamlit dashboard that updates as events arrive. You can filter the stream by region and gender.</span>
        <span class="tile-tools">Kafka / ksqlDB / Apache Pinot</span>
       </summary>
       <div class="info">
-       <p>I built a pipeline that updates a Streamlit dashboard as events arrive. The dashboard lets you filter the results by region and gender.</p>
-       <p>Kafka ingests the events. I used ksqlDB for joins and time windows, and Apache Pinot to answer queries from the dashboard.</p>
+       <p>I wanted to see how a stream of events changed when I narrowed the view to one region or demographic group.</p>
+       <p>Kafka carried the incoming events. I used ksqlDB to join the streams and group events into time windows. Streamlit queried Apache Pinot for the filtered results.</p>
        <div class="chips"><span>Kafka</span><span>ksqlDB</span><span>Apache Pinot</span><span>Streamlit</span></div>
        <div class="links"><a href="https://github.com/KunakornMart/realtime-streaming-analytics-platform"><svg class="icon gh" viewBox="0 0 24 24" aria-hidden="true"><use href="#gh"/></svg> View code</a></div>
       </div>
@@ -2514,13 +2784,13 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
         <span class="tile-open" aria-hidden="true"><svg class="icon diagonal" viewBox="0 0 24 24" aria-hidden="true"><use href="#diagonal"/></svg></span>
        </span>
        <span class="tile-meta"><span class="micro">Data</span><span class="date">2024</span></span>
-       <span class="tile-title">Bitcoin price forecasting</span>
-       <span class="tile-note">I compared five forecasting models and set up a job to run a forecast every five minutes.</span>
+       <span class="tile-title">Bitcoin price forecasts</span>
+       <span class="tile-note">I compared five models using Binance data, then tracked the gap between each forecast and the actual price.</span>
        <span class="tile-tools">Prophet / Airflow / EC2</span>
       </summary>
       <div class="info">
-       <p>I compared linear regression, Prophet, XGBoost, random forests and an LSTM using Binance price data.</p>
-       <p>I scheduled Prophet forecasts every five minutes with Airflow on EC2. The pipeline compared each forecast with the observed price and tracked errors by the hour.</p>
+       <p>I compared linear regression, Prophet, XGBoost, random forests and an LSTM on historical prices.</p>
+       <p>I scheduled Prophet to run every five minutes with Airflow on EC2. As prices came in, the pipeline compared them with the predictions and summarized the errors by hour.</p>
        <div class="chips"><span>Python</span><span>Airflow</span><span>Amazon EC2</span><span>Prophet</span></div>
        <div class="links"><a href="https://github.com/KunakornMart/bitcoin-price-forecasting-pipeline"><svg class="icon gh" viewBox="0 0 24 24" aria-hidden="true"><use href="#gh"/></svg> View code</a></div>
       </div>
@@ -2533,12 +2803,12 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
        </span>
        <span class="tile-meta"><span class="micro">AI &amp; NLP</span><span class="date">2024</span></span>
        <span class="tile-title">Image classification</span>
-       <span class="tile-note">I tested three classifiers on 420 photographs and compared their accuracy, F1 scores and training time.</span>
+       <span class="tile-note">I trained three models on the same 420 photos to compare accuracy, F1 score and training time.</span>
        <span class="tile-tools">ResNet50 / VGG16 / EfficientNet</span>
       </summary>
       <div class="info">
-       <p>I collected 60 photographs each of seven Thai prime ministers for a transfer learning project at NIDA.</p>
-       <p>I trained three image classifiers on the 420-image dataset and compared their accuracy, F1 scores and training times.</p>
+       <p>For a transfer learning project at NIDA, I collected 60 photos of each of seven Thai prime ministers.</p>
+       <p>I trained VGG16, ResNet50 and EfficientNetV2B0 on that collection. Alongside accuracy and F1 scores, I recorded how long each model took to train.</p>
        <div class="chips"><span>VGG16</span><span>ResNet50</span><span>EfficientNetV2B0</span></div>
        <div class="links"><a href="https://github.com/KunakornMart/thai-prime-ministers-face-classification"><svg class="icon gh" viewBox="0 0 24 24" aria-hidden="true"><use href="#gh"/></svg> View code</a></div>
       </div>
@@ -2551,12 +2821,12 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
        </span>
        <span class="tile-meta"><span class="micro">Industrial</span><span class="date">2023–24</span></span>
        <span class="tile-title">Ozone dosing controls</span>
-       <span class="tile-note">I programmed the PLC and operator panel for an ozone dosing system in the brewery’s water treatment area.</span>
+       <span class="tile-note">I programmed the controller and operator panel for the brewery’s water treatment system. We installed it in two weeks.</span>
        <span class="tile-tools">PLC / HMI / Water treatment</span>
       </summary>
       <div class="info">
-       <p>I programmed the PLC logic and operator interface for an in-house ozone dosing system at the brewery.</p>
-       <p>We installed the system in the water treatment area over two weeks.</p>
+       <p>Our team built an ozone dosing system in-house for the brewery’s water treatment area.</p>
+       <p>I wrote the PLC logic and built the interface operators used to control the equipment. We completed the installation in two weeks.</p>
        <div class="chips"><span>PLC</span><span>HMI</span><span>Water treatment</span></div>
       </div>
     </details>
@@ -2564,16 +2834,17 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
       <summary>
        <span class="tile-art" data-art="industrial">
         <img src="assets/projects/flare.webp" alt="" width="720" height="480" loading="lazy" decoding="async">
+        <span class="tile-prize"><svg class="icon medal" viewBox="0 0 24 24" aria-hidden="true"><use href="#medal"/></svg> TQP · Golden Award</span>
         <span class="tile-open" aria-hidden="true"><svg class="icon diagonal" viewBox="0 0 24 24" aria-hidden="true"><use href="#diagonal"/></svg></span>
        </span>
        <span class="tile-meta"><span class="micro">Industrial</span><span class="date">2023</span></span>
        <span class="tile-title">Flare gas monitoring</span>
-       <span class="tile-note">A field sensor sent readings to a dashboard. Operators could look back through a shift after an alert.</span>
-       <span class="tile-tools">ESP32 / MQTT / Grafana</span>
+       <span class="tile-note">Operators could trace an alert back through the shift. We estimated the project saved about THB 600,000 a year.</span>
+       <span class="tile-tools">NB-IoT / MQTT / Grafana</span>
       </summary>
       <div class="info">
-       <p>I connected a field sensor to a dashboard that let operators follow flare readings over a shift.</p>
-       <p>Operators received alerts and a daily report. We estimated annual savings of about THB 600,000 for the project, which received a Golden Award at the 2023 Thailand Quality Prize.</p>
+       <p>I connected a field sensor to Grafana so operators could look back at the readings leading up to an alert.</p>
+       <p>The team also received a daily report. We estimated annual savings of about THB 600,000. The project received a Golden Award at the 2023 Thailand Quality Prize.</p>
        <div class="example signal-demo">
         <span class="micro">Follow a reading</span>
         <div class="signal-path" role="group" aria-label="Stages of a sensor reading">
@@ -2589,7 +2860,7 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
          <p>Grafana plotted the readings over time. An operator could check what happened before an alert.</p>
         </div>
        </div>
-       <div class="links"><a data-picture href="scada_iot.jpg"><svg class="icon expand" viewBox="0 0 24 24" aria-hidden="true"><use href="#expand"/></svg> Dashboard photo</a><a data-picture href="tqp_award.jpg"><svg class="icon expand" viewBox="0 0 24 24" aria-hidden="true"><use href="#expand"/></svg> Award</a></div>
+       <div class="links project-photos"><a data-picture href="scada_iot.jpg"><img loading="lazy" decoding="async" width="100" height="68" src="scada_iot.jpg" alt=""><span>Dashboard photo</span><svg class="icon expand" viewBox="0 0 24 24" aria-hidden="true"><use href="#expand"/></svg></a><a data-picture href="tqp_award.jpg"><img loading="lazy" decoding="async" width="100" height="68" src="tqp_award.jpg" alt=""><span>Award</span><svg class="icon expand" viewBox="0 0 24 24" aria-hidden="true"><use href="#expand"/></svg></a></div>
       </div>
     </details>
     <details class="entry" id="p-rfid" data-group="Industrial" data-meta="Internal tools">
@@ -2599,15 +2870,15 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
         <span class="tile-open" aria-hidden="true"><svg class="icon diagonal" viewBox="0 0 24 24" aria-hidden="true"><use href="#diagonal"/></svg></span>
        </span>
        <span class="tile-meta"><span class="micro">Industrial</span><span class="date">2022–24</span></span>
-       <span class="tile-title">RFID check-in and results</span>
-       <span class="tile-note">Employees tapped a card to join a testing queue. A second web app let them check their own results privately.</span>
+       <span class="tile-title">RFID check-in</span>
+       <span class="tile-note">One tap filled in the employee’s details and printed a queue form. A second app let staff check their own results.</span>
        <span class="tile-tools">RFID / Web applications</span>
       </summary>
       <div class="info">
-       <p>I built two web apps for COVID-19 testing at the factory. Employees could join the queue by tapping an RFID card.</p>
-       <p>A separate app let them check their own test results, replacing a paper-based process.</p>
+       <p>I built two web apps for COVID-19 testing at the factory. At check-in, employees tapped their RFID cards. The first app looked up their details and printed a form for the queue.</p>
+       <p>When results came in, employees could look them up privately in the second app.</p>
        <div class="chips"><span>RFID</span><span>Web applications</span><span>Databases</span></div>
-       <div class="links"><a data-picture href="web_apps.jpg"><svg class="icon expand" viewBox="0 0 24 24" aria-hidden="true"><use href="#expand"/></svg> Queue app screenshot</a><a data-picture href="check_apps.jpg"><svg class="icon expand" viewBox="0 0 24 24" aria-hidden="true"><use href="#expand"/></svg> Results app screenshot</a></div>
+       <div class="links project-photos"><a data-picture href="web_apps.jpg"><img loading="lazy" decoding="async" width="100" height="68" src="web_apps.jpg" alt=""><span>Check-in app</span><svg class="icon expand" viewBox="0 0 24 24" aria-hidden="true"><use href="#expand"/></svg></a><a data-picture href="check_apps.jpg"><img loading="lazy" decoding="async" width="100" height="68" src="check_apps.jpg" alt=""><span>Results app</span><svg class="icon expand" viewBox="0 0 24 24" aria-hidden="true"><use href="#expand"/></svg></a></div>
       </div>
     </details>
    </div>
@@ -2623,13 +2894,13 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
   <article>
    <div class="date">Forward-deployed engineering (FDE)</div>
    <h3>What would you check next?</h3>
-   <p>At the brewery, a low battery alert meant a walk to the production line. It helped to know which controller to visit. I think about that whenever I put an alert on a screen.</p>
-   <p>Now, when someone says a payment is missing, I ask them to show me the two reports they’re looking at. Sometimes the problem is as simple as a payment arriving four minutes later, on the other side of midnight.</p>
+   <p>When someone tells me a payment is missing, I ask them to show me the two reports they’re looking at. An order placed just before midnight and a transfer four minutes later can turn up in different files.</p>
+   <p>I keep cases like that for testing. If the tool flags an order, I want the person reviewing it to see the same records we used to make the match.</p>
 
    <div class="notes">
     <details open><summary><svg class="icon server" viewBox="0 0 24 24" aria-hidden="true"><use href="#server"/></svg> Web apps and servers</summary><p>I build internal web apps with React, FastAPI and PostgreSQL. I run services in Docker on Linux and configure reverse proxies to route requests to the right app. I also work with IT on network access between services.</p><a class="text-link" href="#p-sales-reports">Daily sales workflow</a></details>
-    <details><summary><svg class="icon chip" viewBox="0 0 24 24" aria-hidden="true"><use href="#chip"/></svg> AI agents and retrieval</summary><p>In my master’s project, five agents reviewed the same stocks from different angles. For a Thai customer support challenge, the useful step was retrieval. I had the system look up the product page and store policy before choosing an answer.</p><a class="text-link" href="#p-fahmai">FahMai project</a></details>
-    <details><summary><svg class="icon iot" viewBox="0 0 24 24" aria-hidden="true"><use href="#iot"/></svg> Industrial IoT</summary><p>At the brewery, I had to think about where a sensor was installed, how its readings reached the dashboard and what an operator would do after an alert.</p><a class="text-link" href="#p-flare">Flare gas project</a></details>
+    <details><summary><svg class="icon chip" viewBox="0 0 24 24" aria-hidden="true"><use href="#chip"/></svg> AI agents and retrieval</summary><p>At the brewery, engineers needed to look up details in Braumat manuals and I/O lists. I used OCR to read the documents, then indexed the text so a question could bring up the relevant section. I used the same idea for Thai customer support in the FahMai challenge.</p><a class="text-link" href="#p-fahmai">FahMai project</a></details>
+    <details><summary><svg class="icon iot" viewBox="0 0 24 24" aria-hidden="true"><use href="#iot"/></svg> Industrial IoT</summary><p>On the flare gas project, a reading travelled from a field sensor through MQTT and Node-RED into InfluxDB. Operators could open Grafana and check what happened before an alert.</p><a class="text-link" href="#p-flare">Flare gas project</a></details>
     <details><summary><svg class="icon camera" viewBox="0 0 24 24" aria-hidden="true"><use href="#camera"/></svg> CCTV pilot <span class="note-state">Planning</span></summary><p>I’m planning a small CCTV test for M-Vision. Can a camera reliably pick up someone entering a restricted area? I want to compare camera angles and lighting, then review missed events and false alarms with the team.</p></details>
    </div>
   </article>
@@ -2697,7 +2968,9 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
 </section>
 </main>
 <footer class="wrap" id="contact">
- <p class="kicker">Contact</p>
+ <div class="connect">
+ <div class="connect-copy">
+  <div class="connect-label"><p class="kicker">Contact</p><span class="local-time" hidden><svg class="icon pin" viewBox="0 0 24 24" aria-hidden="true"><use href="#pin"/></svg> Bangkok <time id="here"></time> ICT</span></div>
  <div class="address"><a href="mailto:kunakorn.psk@gmail.com">kunakorn.psk@gmail.com</a><button class="icon-button js-only" aria-label="Copy email address" id="copy-email" title="Copy email address"><svg class="icon copy" viewBox="0 0 24 24" aria-hidden="true"><use href="#copy"/></svg></button></div>
  <div class="row footer-row">
   <div class="links">
@@ -2706,7 +2979,13 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
    <a href="https://x.com/kunakornmart">X</a>
    <a href="https://line.me/ti/p/hdVGeEpjmR">LINE</a>
   </div>
-  <a class="text-link" href="#top">Back to top</a>
+ </div>
+ </div>
+ <a class="return-orbit" href="#top" aria-label="Back to top">
+   <canvas aria-hidden="true" width="360" height="256"></canvas>
+   <svg class="kp-end" viewBox="0 0 72 40" aria-hidden="true"><use href="#kp-symbol"/></svg>
+   <span>Back to top <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></span>
+ </a>
  </div>
  <div class="signoff"><p class="copyright">© 2026 Kunakorn Pruksakorn</p><button id="replay" class="js-only" type="button"><svg class="icon repeat" viewBox="0 0 24 24" aria-hidden="true"><use href="#repeat"/></svg> Replay intro</button></div>
 </footer>
@@ -2830,27 +3109,72 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
 </dialog>
 <div class="notice" role="status"></div>
 <script>
-// The first drawing in each row is also the mark in the project index.
-// Remaining pairs show the actual path through that project.
+// Each stage pairs a drawing with its tab label and the detail it reveals.
+// The reconciliation, word splitting and flare projects have their own demos.
 const wfProjects = {
   'p-reconciliation': ['match'],
   'p-thai-words': ['tokens'],
   'p-flare': ['flame'],
-  'p-sales-reports': ['bag', ['bag', 'TikTok Shop'], ['calendar', 'Dated report'], ['folder', 'Shared folder']],
-  'p-request-tracking': ['checks', ['chat', 'Chat request'], ['lookup', 'Ticketing API'], ['checks', 'Ticket status']],
-  'p-election-ocr': ['scan', ['scan', 'Form scans'], ['reader', 'Thai OCR'], ['table', 'Vote counts']],
-  'p-fahmai': ['chat', ['chat', 'Thai question'], ['lookup', 'Store pages'], ['choice', 'Answer choice']],
-  'p-thaisarc': ['press', ['press', 'Headlines'], ['tag', 'Human labels'], ['bench', 'Model tests']],
-  'p-stock-selection': ['candles', ['candles', '90 stocks'], ['agents', 'Five agents'], ['star', 'Weekly top five']],
-  'p-plc-batteries': ['battery', ['battery', 'Low battery'], ['plc', 'Source PLC'], ['history', 'Fault history']],
-  'p-suggestions': ['fork', ['chat', 'Suggestion'], ['fork', 'Topic routing'], ['people', 'Right team']],
-  'p-co2-forecast': ['gas', ['plant', 'Plant history'], ['gas', 'CO₂ forecast'], ['compare', 'Actual usage']],
-  'p-production-costs': ['plant', ['gauge', 'Line readings'], ['join', 'Match costs'], ['screen', 'Cost dashboard']],
-  'p-streaming': ['stream', ['stream', 'Kafka events'], ['window', 'ksqlDB joins'], ['screen', 'Live dashboard']],
-  'p-forecasting': ['forecast', ['candles', 'Binance data'], ['forecast', 'Prophet forecast'], ['compare', 'Hourly errors']],
-  'p-image-classification': ['photo', ['photo', '420 photos'], ['layers', 'Three models'], ['bench', 'Benchmarks']],
-  'p-dosing': ['drop', ['panel', 'Operator panel'], ['plc', 'PLC logic'], ['drop', 'Ozone dosing']],
-  'p-rfid': ['rfid', ['rfid', 'RFID tap'], ['queue', 'Test queue'], ['phone', 'Test results']]
+  'p-sales-reports': ['bag',
+    ['bag', 'TikTok Shop', 'Every day, n8n requests the sales report through the TikTok Shop API.'],
+    ['calendar', 'File date', 'The date is part of the filename, so each day has its own entry.'],
+    ['folder', 'Team folder', 'The sales team can scan the dates in the folder to spot a gap.']],
+  'p-request-tracking': ['checks',
+    ['chat', 'Chat request', 'A colleague can ask Mochi about a ticket without opening the support desk.'],
+    ['lookup', 'Ticket API', 'Mochi looks up the request in the same system the support team updates.'],
+    ['checks', 'Ticket status', 'Mochi returns the ticket’s current status in chat.']],
+  'p-election-ocr': ['scan',
+    ['scan', 'Form scans', 'I processed 846 scanned pages across 300 election documents.'],
+    ['reader', 'Thai OCR', 'The model had to read the same quantity in Thai numerals or words.'],
+    ['table', 'Vote counts', 'I checked for 10,053 rows. A digit can still be wrong in a complete table.']],
+  'p-fahmai': ['chat',
+    ['chat', 'Question', 'The challenge set contained 100 customer questions written in Thai.'],
+    ['lookup', 'Store pages', 'The search covered product descriptions, branch details and store policies.'],
+    ['choice', 'Answer', 'The model used the passages it found to pick one of ten possible answers.']],
+  'p-thaisarc': ['press',
+    ['press', 'Headlines', 'We gathered political headlines from 12 Thai news outlets.'],
+    ['tag', 'Labels', 'Four people annotated the headlines. Each class had 514 examples.'],
+    ['bench', 'Model tests', 'A fine-tuned GPT-4o scored 89.17% F1 on this set of headlines.']],
+  'p-stock-selection': ['candles',
+    ['candles', '90 stocks', 'Each agent started with the same list of 90 U.S. technology stocks.'],
+    ['agents', 'Five agents', 'Separate scores covered momentum, news, technical signals, liquidity and risk.'],
+    ['star', 'Weekly picks', 'I tracked the top five stocks each week against three benchmarks for nine weeks.']],
+  'p-plc-batteries': ['battery',
+    ['battery', 'Low battery', 'A controller raises a warning when its backup battery runs low.'],
+    ['plc', 'Source PLC', 'The dashboard identifies the controller so maintenance knows where to go.'],
+    ['history', 'Fault history', 'The team can check whether that PLC has raised the same warning before.']],
+  'p-suggestions': ['fork',
+    ['chat', 'Suggestion', 'A single note may mention more than one department.'],
+    ['fork', 'Topic', 'I paired keyword rules with a language model that reads the full suggestion.'],
+    ['people', 'Team', 'The n8n workflow uses the topic to decide which team should read the note.']],
+  'p-co2-forecast': ['gas',
+    ['plant', 'Plant history', 'I paired the brewery’s production history with its past CO₂ use.'],
+    ['gas', 'Forecast', 'The forecast gives the production team an estimate of upcoming CO₂ demand.'],
+    ['compare', 'Actual use', 'A gap between the forecast and the actual readings tells us which period to review.']],
+  'p-production-costs': ['plant',
+    ['gauge', 'Line data', 'The controllers logged readings separately from the cost records.'],
+    ['join', 'Costs', 'I lined up CO₂ use, production volumes and costs for the same period.'],
+    ['screen', 'Dashboard', 'Staff can check how much the line produced when a cost figure looks unusual.']],
+  'p-streaming': ['stream',
+    ['stream', 'Kafka', 'Kafka carried the new events as they arrived.'],
+    ['window', 'ksqlDB', 'I joined the streams in ksqlDB and grouped the events into time windows.'],
+    ['screen', 'Dashboard', 'Streamlit queries Apache Pinot when you filter by region or gender.']],
+  'p-forecasting': ['forecast',
+    ['candles', 'Price data', 'I compared five forecasting models on historical prices from Binance.'],
+    ['forecast', 'Prophet', 'Airflow on EC2 scheduled a new Prophet forecast every five minutes.'],
+    ['compare', 'Error check', 'The pipeline compared forecasts with observed prices and grouped errors by hour.']],
+  'p-image-classification': ['photo',
+    ['photo', '420 photos', 'I collected 60 photographs of each of seven Thai prime ministers.'],
+    ['layers', 'Models', 'I trained VGG16, ResNet50 and EfficientNetV2B0 on the same collection.'],
+    ['bench', 'Results', 'Alongside accuracy and F1, I compared how long each model took to train.']],
+  'p-dosing': ['drop',
+    ['panel', 'Panel', 'I built the screen operators used in the water treatment area.'],
+    ['plc', 'PLC logic', 'I programmed the controller for the brewery’s ozone dosing equipment.'],
+    ['drop', 'Dosing', 'Our team installed the in-house system in two weeks.']],
+  'p-rfid': ['rfid',
+    ['rfid', 'Card tap', 'An RFID tap let the check-in app look up the employee’s details.'],
+    ['queue', 'Queue form', 'The first app filled in those details and printed the form for the testing queue.'],
+    ['phone', 'Results', 'Employees could check their own test results privately in a second app.']]
 };
 
 // Original 24-unit line drawings. Each separates a moving part from the housing.
@@ -2915,14 +3239,55 @@ function renderFlow(entry, container) {
   if (!project || project.length === 1) return;
   const palette = {Operations: 'blue', 'AI & NLP': 'iris', Industrial: 'gold', Data: 'jade'};
   const tone = palette[entry.dataset.group] || 'blue';
-  const steps = project.slice(1).map(([name, label], i) => `
-    <li>
-      <span class="wf-dial" aria-hidden="true">${wfDraw(name, true)}</span>
-      ${i < 2 ? '<span class="wf-wire" aria-hidden="true"><i></i></span>' : ''}
-      <span class="wf-name">${label}</span>
+  const stages = project.slice(1);
+  const tabs = stages.map(([name, label], i) => `
+    <li role="presentation">
+      <button type="button" role="tab" id="wf-tab-${i}" aria-controls="wf-panel-${i}">
+        <span class="wf-dial" aria-hidden="true">${wfDraw(name, true)}</span>
+        <span class="wf-name">${label}</span>
+      </button>
+      ${i < stages.length - 1 ? '<span class="wf-wire" aria-hidden="true"><i></i></span>' : ''}
     </li>`).join('');
-  container.innerHTML =
-    `<div class="wf-chart wf-${tone}"><ol aria-label="Workflow" role="list">${steps}</ol></div>`;
+  const notes = stages.map(([, , detail], i) =>
+    `<div role="tabpanel" id="wf-panel-${i}" aria-labelledby="wf-tab-${i}" tabindex="0">${detail}</div>`
+  ).join('');
+  container.innerHTML = `
+    <div class="wf-chart wf-${tone}">
+      <ol role="tablist" aria-label="Workflow steps">${tabs}</ol>
+      <div class="wf-notes">${notes}</div>
+    </div>`;
+
+  const buttons = container.querySelectorAll('[role="tab"]');
+  const panels = container.querySelectorAll('[role="tabpanel"]');
+  function select(index) {
+    buttons.forEach((button, i) => {
+      button.setAttribute('aria-selected', String(i === index));
+      button.tabIndex = i === index ? 0 : -1;
+      panels[i].setAttribute('aria-hidden', String(i !== index));
+      panels[i].tabIndex = i === index ? 0 : -1;
+    });
+    container.style.setProperty('--wf-step', index);
+  }
+  buttons.forEach((button, i) => {
+    button.addEventListener('click', () => select(i));
+    button.addEventListener('keydown', event => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      let next;
+      switch (event.key) {
+        case 'ArrowLeft': next = (i + buttons.length - 1) % buttons.length; break;
+        case 'ArrowRight': next = (i + 1) % buttons.length; break;
+        case 'Home': next = 0; break;
+        case 'End': next = buttons.length - 1; break;
+        default: return;
+      }
+      // Arrow keys anywhere else in this dialog browse adjacent projects.
+      event.preventDefault();
+      event.stopPropagation();
+      select(next);
+      buttons[next].focus({preventScroll:true});
+    });
+  });
+  select(0);
 }
 const $ = (selector, scope=document) => scope.querySelector(selector);
 const $$ = (selector, scope=document) => Array.from(scope.querySelectorAll(selector));
@@ -2972,6 +3337,10 @@ function updateClock() {
   clock.textContent = timeFormat.format(new Date());
   clock.dateTime = clock.textContent;
   clock.parentElement.hidden = false;
+  const here=$('#here');
+  here.textContent=clock.textContent;
+  here.dateTime=clock.dateTime;
+  here.parentElement.hidden=false;
 }
 updateClock();
 setInterval(updateClock, 15000);
@@ -3068,14 +3437,17 @@ function displayProject(entry, step=0) {
   $('#project-position').textContent=String(projectIndex+1).padStart(2,'0')+' / '+String(projectSet.length).padStart(2,'0');
   pageButtons.forEach(b=>b.disabled=projectSet.length<2);
   const cover = $('.tile-art',entry).cloneNode(true);
-  $('.tile-open',cover)?.remove();
+  $$('.tile-open,.tile-prize',cover).forEach(el=>el.remove());
   const img=$('img',cover);
   img.loading='eager';
   cover.classList.remove('lit');
   cover.removeAttribute('style');
   $('#project-art').replaceChildren(cover);
   $('#project-name').textContent = $('.tile-title',entry).textContent;
-  $('#project-tag').textContent = entry.dataset.meta + ' · ' + $('.date', entry).textContent;
+  const source=document.createElement('span'), year=document.createElement('span');
+  source.textContent=entry.dataset.meta;
+  year.textContent=$('.date',entry).textContent;
+  $('#project-tag').replaceChildren(source,year);
   info.replaceChildren($('.info', entry).cloneNode(true));
   const process=document.createElement('div');
   renderFlow(entry,process);
@@ -3101,9 +3473,30 @@ function displayProject(entry, step=0) {
     cover.animate([{opacity:.45,transform:'translateX('+(step*15)+'px)'},{opacity:1,transform:'none'}],{duration:215,easing:'ease-out'});
   }
 }
-// A fragment traversal can focus the fragment instead of the control that opened the project.
+// A fragment can be many screens away from the card that opened a dialog.
+// Keep its visual position through Back, even after rotating the phone.
+let returnView;
+function rememberView(trigger){
+  if($('dialog[open]'))return;
+  returnView={url:location.href,trigger,top:trigger.getBoundingClientRect().top};
+}
+addEventListener('popstate',event=>{
+  if(!returnView || event.state?.sheet || event.state?.project)return;
+  const view=returnView;
+  returnView=null;
+  if(location.href!==view.url)return;
+  root.classList.add('direct-jump');
+  requestAnimationFrame(()=>{
+    if(location.href===view.url && view.trigger.getClientRects().length){
+      const top=Math.min(view.top,innerHeight*.75);
+      window.scrollBy({top:view.trigger.getBoundingClientRect().top-top,behavior:'instant'});
+    }
+    requestAnimationFrame(()=>root.classList.remove('direct-jump'));
+  });
+});
 let projectTrigger;
 function visitProject(entry, trigger=document.activeElement) {
+  rememberView(trigger);
   projectTrigger=trigger;
   if (location.hash !== '#' + entry.id) history.pushState({project:entry.id}, '', '#' + entry.id);
   displayProject(entry);
@@ -3115,7 +3508,7 @@ function closeProject() {
     history.back();
   } else {
     history.replaceState(null, '', '#projects');
-    $('#projects').scrollIntoView();
+    $('#projects').scrollIntoView({behavior:'instant'});
     toggle.focus({preventScroll:true});
   }
 }
@@ -4224,6 +4617,7 @@ let lastSheetTrigger=null;
 function openSheet(sheet, trigger){
   if(sheet.open)return;
   lastSheetTrigger=trigger || document.activeElement;
+  rememberView(lastSheetTrigger);
   history.pushState({sheet:sheet.id},'',location.href);
   sheet.showModal();
 }
@@ -4270,6 +4664,7 @@ studySheet.addEventListener('click',e=>{
     projectTrigger=trigger;
     displayProject(entry);
   }else{
+    returnView=null;
     history.replaceState(null,'',a.hash);
     document.getElementById(dest)?.scrollIntoView();
   }
@@ -5070,7 +5465,7 @@ studySheet.addEventListener('click',e=>{
     if(!compact.matches) {
       show(y>offsets[1]*.48 || rail.contains(document.activeElement));
     }else{
-      if(y<offsets[1]*.78 || delta>10){
+      if(y<offsets[1]*.78 || delta>10 || y>limit-100){
         if(rail.classList.contains('expanded'))expand(false);
         show(false);
       }else if(delta < -6 && !navigating && !document.querySelector('dialog[open],#query:focus'))show(true);
@@ -5183,6 +5578,122 @@ studySheet.addEventListener('click',e=>{
     }
   },{rootMargin:'0px 0px -8px'});
   for(const item of $$('main>.block,footer,.job-head,.ed-study,.ed-seal,.entries .entry,#certs .credential'))enter.observe(item);
+})();
+// Light follows the pointer on the stage without changing the model's drag plane.
+;(() => {
+  const scene=$('.studio'), label=$('.stage-caption'), first=$('.job .role-row'), tracks=$('.tracks',scene);
+  if('IntersectionObserver' in window)new IntersectionObserver(([it])=>first.classList.toggle('in-frame',it.isIntersecting)).observe(first);
+  let motion;
+  const reset=()=>{tracks.style.removeProperty('--ox');tracks.style.removeProperty('--oy')};
+  scene.addEventListener('pointermove',e=>{
+    if(motionOff()||e.pointerType!=='mouse'||e.buttons)return;
+    const r=scene.getBoundingClientRect();
+    tracks.style.setProperty('--ox',((e.clientX-r.left)/r.width-.5)*16+'px');
+    tracks.style.setProperty('--oy',((e.clientY-r.top)/r.height-.5)*12+'px');
+  },{passive:true});
+  scene.addEventListener('pointerleave',reset);
+  scene.addEventListener('pointerdown',reset,{passive:true});
+  const stop=()=>{motion?.cancel();reset()};
+  addEventListener('mart-toggle',stop);
+  gentle.addEventListener('change',stop);
+  new MutationObserver(()=>{
+    if(motionOff()||!label.animate||!label.offsetWidth)return;
+    motion?.cancel();
+    motion=label.animate([{opacity:.38,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:320,easing:'cubic-bezier(.22,.76,.23,1)'});
+  }).observe(scene,{attributes:true,attributeFilter:['data-scene']});
+})();
+
+// Closing monogram. Project a twisted ring into the plane of the page.
+// A fixed budget of points and an in-view clock keep work local to the footer.
+;(() => {
+  const link=$('.return-orbit'), board=$('canvas',link), pen=board.getContext('2d');
+  if(!pen)return;
+  const turn=Math.PI*2;
+  let ticking=0,last=0,time=0,slope=0,tilt=0,focus=0,hover=false;
+  let visible=!('IntersectionObserver' in window);
+  const canRun=()=>visible&&!document.hidden&&!motionOff()&&!navigator.connection?.saveData&&!$('dialog[open]');
+  const positions=Array.from({length:96},(_,i)=>{
+    const angle=i*turn/96;
+    return {a:Math.cos(angle),b:Math.sin(angle),c:Math.cos(3*angle),d:Math.sin(3*angle)};
+  });
+  function paint(){
+    const light=root.dataset.theme==='light', blue=light?'#2463c5':'#68baff', ice=light?'#3f61bd':'#c1e4ff', gold=light?'#976010':'#ffd38a';
+    const pitch=.57+.078*Math.sin(time*.9)+tilt*.24, cp=Math.cos(pitch),sp=Math.sin(pitch);
+    pen.setTransform(board.width/320,0,0,board.height/214,board.width/2,board.height/2);
+    pen.clearRect(-160,-107,320,214);
+    pen.rotate(-.214+tilt*.18);
+    pen.globalCompositeOperation=light?'source-over':'lighter';
+    const zoom=1+focus*.045;
+    for(let line=0;line<19;line++){
+      const angle=(line/19)*turn+time*.52;
+      const cs=Math.cos(angle),sn=Math.sin(angle);
+      const color=(line===4||line===5)?gold:line%6===0?ice:blue;
+      pen.beginPath();
+      pen.strokeStyle=color;
+      for(let i=0;i<positions.length;i++){
+        const {a,b,c,d}=positions[i];
+        const r=100+(21+focus*3)*(c*cs-d*sn), z=18*(d*cs+c*sn);
+        const near=400/(400-(r*b*cp-z*sp));
+        const x=a*r*near*zoom, y=(r*b*sp+z*cp)*near*zoom-8;
+        if(i===0)pen.moveTo(x,y);else pen.lineTo(x,y);
+        if((i+line*7)%13===1){
+          pen.fillStyle=color;
+          pen.globalAlpha=Math.min(.98,.56*near);
+          const size=near*(line%4===0?1.91:1.2);
+          pen.fillRect(x-size*.5,y-size*.5,size,size);
+        }
+      }
+      pen.closePath();
+      pen.lineWidth=line%3===0?.94:.68;
+      pen.globalAlpha=(line===4?.68:line%6===0?.32:.19)+focus*.06;
+      pen.stroke();
+    }
+    for(let j=0;j<3;j++){
+      const u=time*(.5+j*.075)+turn*j/3, x=139*Math.cos(u), y=80*Math.sin(u)-1;
+      pen.strokeStyle=j===0?gold:blue;pen.globalAlpha=j===0?.21:.52;
+      pen.lineWidth=j===0?.72:1.25;pen.beginPath();
+      pen.ellipse(0,-1,139,80,0,j===0?0:u-.118,j===0?turn:u);pen.stroke();
+      const color=j===0?gold:ice;
+      pen.fillStyle=color;
+      for(const size of [9,4,1.85]){
+        pen.globalAlpha=size===9?.06:size===4?.18:1;
+        pen.beginPath();pen.arc(x,y,size,0,turn);pen.fill();
+      }
+    }
+  }
+  function resize(){
+    const size=Math.round(board.clientWidth*Math.min(2,devicePixelRatio||1));
+    if(size&&board.width!==size){board.width=size;board.height=Math.round(size/1.5)}
+    if(visible)paint();
+  }
+  function tick(now){
+    if(!last||now-last>=39){
+      time+=last?Math.min(70,now-last)*.001:0;last=now;
+      focus+=((hover?1:0)-focus)*.17;tilt+=(slope-tilt)*.12;
+      paint();
+    }
+    ticking=requestAnimationFrame(tick);
+  }
+  function sync(){
+    cancelAnimationFrame(ticking);last=0;
+    if(visible&&!document.hidden)paint();
+    if(canRun())ticking=requestAnimationFrame(tick);
+  }
+  if('ResizeObserver' in window)new ResizeObserver(resize).observe(board);
+  if('IntersectionObserver' in window)new IntersectionObserver(([e])=>{visible=e.isIntersecting;sync()}).observe(link);
+  link.addEventListener('pointermove',e=>{
+    if(e.pointerType!=='mouse'||motionOff())return;
+    const r=link.getBoundingClientRect();
+    slope=(e.clientX-r.left)/r.width-.5;hover=true;
+  },{passive:true});
+  link.addEventListener('pointerleave',()=>{slope=0;hover=false});
+  gentle.addEventListener('change',sync);
+  addEventListener('mart-toggle',sync);
+  document.addEventListener('visibilitychange',sync);
+  const watch=new MutationObserver(sync);
+  watch.observe(root,{attributes:true,attributeFilter:['data-theme']});
+  for(const dlg of $$('dialog'))watch.observe(dlg,{attributes:true,attributeFilter:['open']});
+  resize();sync();
 })();
 </script>
 <!-- Native-size scene posters load independently of the frame sequences. -->
