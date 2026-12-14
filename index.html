@@ -7,6 +7,8 @@
 <meta name="description" content="I’m Mart, an AI engineer and assistant manager at MTS Gold Group in Bangkok. My work spans transaction reconciliation, Thai NLP and industrial automation.">
 <meta name="author" content="Kunakorn Pruksakorn">
 <meta name="theme-color" content="#080d17">
+<link rel="preload" href="assets/fonts/grotesk-bold.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="assets/fonts/sans.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" as="image" href="assets/motion/core-poster.webp" fetchpriority="high">
 <link rel="canonical" href="https://kunakornmart.github.io/">
 <meta property="og:title" content="Kunakorn Pruksakorn · AI Engineering &amp; Automation">
@@ -1029,13 +1031,12 @@ h1 span{color:var(--signal)}
 .ed-honors .ed-year{color:var(--gold);font-size:.8rem;letter-spacing:.09em}
 .ed-honors h3{margin:.36rem 0 .48rem;font-size:clamp(1.28rem,1.85vw,1.78rem);line-height:1.17}
 .ed-honors h3+p{font-size:.97rem;line-height:1.5}
-.ed-work,.ed-photo{
+.ed-work{
  display:flex;width:fit-content;max-width:100%;gap:.55rem;align-items:center;justify-content:center;
  padding:.39rem 0;margin:.2rem auto 0;min-height:44px;color:var(--accent);font-weight:700;line-height:1.33;font-size:.94rem
 }
 .ed-honors .credential .icon{width:16px;height:16px;color:currentColor}
-.ed-photo{font-size:.86rem;font-weight:400;color:var(--muted);margin-top:-.28rem}
-.ed-photo .icon,#certs .linkarrow{transform:rotate(-45deg)}
+#certs .linkarrow{transform:rotate(-45deg)}
 .ed-honors a:hover{color:var(--fg);text-decoration:underline;text-underline-offset:4px}
 /* Public evidence links, in reverse chronological order */
 #certifications #certs{gap:0 clamp(1.65rem,5vw,5rem);border:none}
@@ -1177,7 +1178,7 @@ h1 span{color:var(--signal)}
 .tile-art img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .62s cubic-bezier(.2,.8,.24,1)}
 .tile-art:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#00102930,transparent 40%),radial-gradient(circle 180px at var(--x,50%) var(--y,30%),rgb(198 230 255 / var(--shine,0)),transparent);pointer-events:none}
 .tile-art[data-art=segmentation] img{filter:blur(3.5px) brightness(.63);transform:scale(1.08)}
-.tile-art[data-art=segmentation]:before{position:absolute;top:50%;width:100%;text-align:center;transform:translateY(-50%);content:'ตรวจสอบ  /  ยอด  /  ชำระ  /  เงิน';color:#eef8ff;z-index:2;text-shadow:0 0 16px #479cf9;font:700 5.25cqw/1.7 TokenThai,Sans,sans-serif}
+.tile-art[data-art=segmentation]:before{position:absolute;top:50%;width:100%;text-align:center;transform:translateY(-50%);content:'ตรวจสอบ  /  ยอด  /  ชำระ  /  เงิน';color:#eef8ff;z-index:2;text-shadow:0 0 16px #479cf9;font:700 5.25cqw/1.7 TokenThai,Thonburi,'Noto Sans Thai',Tahoma,Sans,sans-serif}
 .tile-open{position:absolute;right:14px;top:14px;display:grid;place-items:center;width:36px;height:36px;color:#fff;background:#051025a8;border:1px solid #ffffff48;border-radius:50%;backdrop-filter:blur(9px);transition:background .2s,transform .23s;z-index:2}
 .tile-open .icon{width:17px;height:17px}
 .entry:hover .tile-open{background:var(--btn);transform:rotate(9deg)}
@@ -1200,7 +1201,7 @@ h1 span{color:var(--signal)}
 #project-art .tile-art{border-radius:14px;margin-bottom:1.45rem;aspect-ratio:2.55}
 #project-art .tile-open{display:none}
 #project-info .wf-chart{margin:1.3rem 0}
-#project-info .words{font:700 clamp(.92rem,4.7vw,1.4rem)/1.64 TokenThai,Sans,sans-serif;white-space:normal}
+#project-info .words{font:700 clamp(.92rem,4.7vw,1.4rem)/1.64 TokenThai,Thonburi,'Noto Sans Thai',Tahoma,Sans,sans-serif;white-space:normal}
 #project-info .words span{margin-inline:.13em}
 @media(max-width:1040px){#archive .entries{grid-template-columns:repeat(2,minmax(0,1fr))}.tile-title{font-size:1.42rem}}
 @media(max-width:680px){#archive .entries{grid-template-columns:minmax(0,1fr)}#archive .filter-row{margin:.8rem 0 .92rem}#archive .entries{gap:1.55rem}.tile-title{font-size:1.43rem}.entry .tile-meta :is(.date,.micro){font-size:.71rem}.tile-tools{font-size:.715rem}.tile-note{font-size:.965rem}.entries .entry{border-radius:15px}.gallery-end .text-link{font-size:.81rem}.gallery-end .icon{width:14px}.gallery-end{gap:4px;flex-wrap:wrap}#project-art .tile-art{aspect-ratio:2.05}}
@@ -1296,16 +1297,8 @@ h1 span{color:var(--signal)}
 #studies .lab-link{color:var(--ink)}
 .study-links{display:flex;flex-wrap:wrap;gap:0 1.2rem}
 /* Evidence and credential gallery */
-#certifications #certs{gap:0 clamp(1.4rem,3.6vw,3.2rem)}
+#certifications #certs{grid-auto-rows:1fr;gap:0 clamp(1.4rem,3.6vw,3.2rem)}
 #certs .credential{grid-template-columns:clamp(95px,9vw,126px) minmax(0,1fr) 20px;gap:1.15rem;font-size:1.085rem;padding-block:1.2rem}
-#certs .credential.newest{grid-column:1/-1;position:relative;overflow:hidden;border:1px solid color-mix(in srgb,var(--ok) 34%,var(--line));border-radius:20px;background:radial-gradient(ellipse 36% 146% at 3% 0%,color-mix(in srgb,var(--ok) 18%,transparent),transparent),linear-gradient(118deg,var(--paper),var(--surface));grid-template-columns:clamp(86px,8.6vw,125px) 1fr minmax(30%,325px);gap:clamp(1.25rem,3vw,3rem);padding:clamp(1.45rem,3vw,2.65rem);margin-bottom:2.1rem}
-.newest .badge{width:100%;height:auto;filter:drop-shadow(0 10px 13px #0002)}
-.newest .proof-preview{display:block;width:100%;height:auto;border-radius:6px;box-shadow:0 8px 28px #0004;transform:perspective(840px) rotateY(-9deg) rotateZ(3deg);transition:transform .38s}
-.newest:hover .proof-preview{transform:none}
-#certs .newest b{display:block;font:700 clamp(1.5rem,2.63vw,2.45rem)/1.12 var(--display);letter-spacing:-.04em;max-width:24ch;text-wrap:balance}
-#certs .newest small{margin:0 0 .72rem;font:400 .86rem/1.35 var(--mono);color:var(--ok)}
-#certs .newest .see-proof{margin-top:1.05rem;display:inline-flex;align-items:center;gap:.7rem;color:var(--ok);font-size:.96rem}
-#certs .see-proof svg{color:inherit}
 .proof-thumb{display:grid;align-items:center;justify-items:center;aspect-ratio:1.5;border-radius:8px;box-shadow:0 2px 9px #0001;overflow:hidden;transition:transform .26s;position:relative;background:#fff}
 .proof-thumb img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .proof-thumb:before{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #677fb325;z-index:1}
@@ -1341,7 +1334,6 @@ h1 span{color:var(--signal)}
 #proof-view:has(.proof-note){height:auto;padding:clamp(.45rem,3vw,2.5rem) 0}
 @media(max-width:900px){
  #certs .credential{font-size:1.01rem;grid-template-columns:86px 1fr 18px;gap:.84rem}
- #certs .credential.newest{grid-template-columns:86px 1fr 210px}
 }
 @media(max-width:760px){
  .ed-heading strong{font-size:1.14rem}
@@ -1356,13 +1348,6 @@ h1 span{color:var(--signal)}
  .lab-bench label{font-size:.9rem}
  .lab-bench output{font-size:.745rem}
  #certs .credential{font-size:.977rem;grid-template-columns:clamp(74px,23vw,106px) 1fr 16px;gap:.84rem;padding:1rem 0}
- #certs .credential.newest{grid-template-columns:1fr auto;gap:.54rem .46rem;padding:1.18rem;border-radius:16px;margin-bottom:1.2rem}
- .newest .badge{grid-row:1;grid-column:2;width:clamp(54px,15vw,84px)}
- .newest .proof-preview{grid-column:1/-1;grid-row:2;width:100%;max-width:330px;justify-self:center;transform:none;margin:.5rem auto 0}
- .newest>span{grid-row:1;grid-column:1}
- #certs .newest small{font-size:.76rem;margin:0 0 .58rem}
- #certs .newest b{font-size:clamp(1.24rem,5.35vw,1.55rem)}
- #certs .newest .see-proof{font-size:.86rem;margin-top:.65rem}
  #certs small{font-size:.81rem}
  #evidence .dialog-top .micro{font-size:.69rem}
  #evidence .dialog-top{padding-inline:.9rem}
@@ -1372,12 +1357,11 @@ h1 span{color:var(--signal)}
 }
 @media(max-width:389px){
  .ed-top .lab-link{gap:.25rem;font-size:.8rem}.ed-top .lab-link .icon{display:none}
- #certs .credential:not(.newest){font-size:.92rem;gap:.69rem;grid-template-columns:68px 1fr 16px}
- #certs .newest small{font-size:.69rem}
+ #certs .credential{font-size:.92rem;gap:.69rem;grid-template-columns:68px 1fr 16px}
 }
 @media(prefers-reduced-motion:reduce){#proof-view[aria-busy=true]:after{animation:none}}
-#certs .credential:not(.newest)>.icon{width:16px;justify-self:end}
-#certs .credential:not(.newest):hover>.icon{transform:translate(-1px,-1px)}
+#certs .credential>.icon{width:16px;justify-self:end}
+#certs .credential:hover>.icon{transform:translate(-1px,-1px)}
 html:has(dialog[open]){overflow:hidden}
 .ed-top .lab-link{padding-right:7px}
 #studies,#project,#evidence,#proof-view{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
@@ -1413,7 +1397,7 @@ html:has(dialog[open]){overflow:hidden}
 .tile-art[data-art]:not([data-art=segmentation]) .k-frame>img{transform:none}
 .tile-art[data-art=segmentation].k-words:before{content:none}
 .k-tokens{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;gap:1.3cqw;pointer-events:none}
-.k-tokens b{color:#f1f7ff;border:1px solid #b9dcff54;border-radius:1.6cqw;background:#06162caa;padding:1.1cqw 2cqw;font:700 5.3cqw/1.5 TokenThai,Sans,sans-serif}
+.k-tokens b{color:#f1f7ff;border:1px solid #b9dcff54;border-radius:1.6cqw;background:#06162caa;padding:1.1cqw 2cqw;font:700 5.3cqw/1.5 TokenThai,Thonburi,'Noto Sans Thai',Tahoma,Sans,sans-serif}
 html.still .k-frame canvas{display:none}
 @media(prefers-reduced-motion:reduce){.k-frame canvas{display:none}}
 @media(prefers-reduced-motion:no-preference){
@@ -1731,8 +1715,7 @@ html.direct-jump{scroll-behavior:auto}
  .role{font-size:1rem}
  #nav.open{padding-inline:12px}
  .ed-top{flex-wrap:wrap}
- #certs .credential:not(.newest){grid-template-columns:48px minmax(0,1fr) 16px}
- #certs .newest{overflow-wrap:anywhere}
+ #certs .credential{grid-template-columns:48px minmax(0,1fr) 16px}
  #contact .address{flex-wrap:wrap}
 }
 /* A second, smaller view of the monogram for the final section. */
@@ -1817,8 +1800,455 @@ html.direct-jump{scroll-behavior:auto}
  html:not(.still) .ed-study .ed-lab{transform:scale(.967);transition:transform .62s cubic-bezier(.21,.78,.21,1)}
  html:not(.still) .ed-study:is(:hover,:focus-within) .ed-lab{transform:scale(1)}
 }
+/* The same cards double as a tactile, perspective reel. */
+.index-head .switch-view{margin-left:auto;gap:2px;padding:3px;border-radius:13px;border:1px solid var(--line);background:color-mix(in srgb,var(--paper) 94%,transparent)}
+.switch-view button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:9px;color:var(--sub);font-size:.91rem;min-height:40px;padding-inline:15px;font-weight:700}
+.switch-view .icon{width:17px;height:17px;stroke-width:1.7}
+.switch-view button[aria-pressed=true]{background:color-mix(in srgb,var(--signal) 16%,var(--paper));color:var(--accent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--signal) 44%,var(--line)),inset 0 2px 7px #acd0ff19}
+.switch-view button[aria-pressed=false]:hover{color:var(--fg);background:var(--surface)}
+#archive[data-layout=reel] #filmstrip{display:none}
+#archive[data-layout=reel] .filter-row{position:relative;margin-bottom:.7rem}
+#archive[data-layout=reel] .gallery-end{justify-content:flex-end}
+#archive[data-layout=reel] #back-filters{display:none!important}
+#archive[data-layout=reel] .entries{
+ --deck-w:min(43%,492px);--depth:67%;--twist:33deg;
+ isolation:isolate;position:relative;display:grid;grid-template-columns:var(--deck-w);justify-content:center;gap:0;
+ overflow:clip;padding:18px 0 27px;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;
+ mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)
+}
+#archive[data-layout=reel] .entries:before{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+ background:radial-gradient(ellipse 52% 6% at 50% 95%,#418aff30,transparent),radial-gradient(ellipse 55% 56% at 50% 50%,var(--blueglow),transparent)
+}
+#archive[data-layout=reel] .entry{
+ grid-area:1/1;align-self:stretch;transform-origin:center;
+ --dir:0;--turn:0deg;--frac:0%;--scale:1;
+ transform:perspective(1000px) translateX(calc(var(--frac) + var(--pull,0px))) rotateY(calc(var(--turn) + var(--yaw,0deg))) scale(var(--scale));
+ border-color:color-mix(in srgb,var(--tone) 34%,var(--line));
+ box-shadow:0 16px 28px -15px #01061daa,inset 0 1px 0 #b5ccff21;
+ transition:none;pointer-events:none
+}
+#archive[data-layout=reel] .entry summary{touch-action:pan-y pinch-zoom}
+#archive[data-layout=reel] .entry img{pointer-events:none}
+#archive[data-layout=reel] .entry[data-pos="0"]{pointer-events:auto;z-index:3}
+#archive[data-layout=reel] .entry[data-pos="-1"],#archive[data-layout=reel] .entry[data-pos="-2"]{--dir:-1}
+#archive[data-layout=reel] .entry[data-pos="1"],#archive[data-layout=reel] .entry[data-pos="2"]{--dir:1}
+#archive[data-layout=reel] .entry:is([data-pos="1"],[data-pos="-1"]){--frac:calc(var(--dir)*var(--depth));--turn:calc(var(--dir)*var(--twist)*-1);--scale:.82;opacity:1;z-index:2}
+#archive[data-layout=reel] .entry:is([data-pos="2"],[data-pos="-2"]){--frac:calc(var(--dir)*var(--depth)*1.47);--turn:calc(var(--dir)*var(--twist)*-1.35);--scale:.65;opacity:.3;z-index:1}
+#archive[data-layout=reel] .entry:not([data-pos]){display:none}
+#archive[data-layout=reel] .entry:not([data-pos="0"]) .tile-open{opacity:0}
+#archive[data-layout=reel] .entry:not([data-pos="0"]) summary>:not(.tile-art){opacity:0}
+#archive[data-layout=reel] .entry:not([data-pos="0"]) .tile-art{opacity:.56}
+#archive[data-layout=reel] .entry:not([data-pos="0"]){background:linear-gradient(145deg,color-mix(in srgb,var(--tone) 9%,var(--paper)),var(--paper) 85%)}
+#archive[data-layout=reel] .entries{cursor:pointer}
+@media(min-width:941px){
+ #archive[data-layout=reel] .entry:is([data-pos="-1"],[data-pos="1"]) summary .tile-title{opacity:1;position:absolute;top:65%;width:57%;font-size:clamp(1.15rem,1.72vw,1.67rem);color:var(--sub);pointer-events:none}
+ #archive[data-layout=reel] .entry[data-pos="-1"] .tile-title{left:4%}
+ #archive[data-layout=reel] .entry[data-pos="1"] .tile-title{right:4%;text-align:right}
+}
+@media(max-width:940px){
+ #archive[data-layout=reel] .entry:not([data-pos="0"]) .tile-art{opacity:.72}
+}
+#archive[data-layout=reel] .entry:not([data-pos="0"]) .tile-prize{opacity:0}
+#archive[data-layout=reel] .entry[data-pos="0"]{background:linear-gradient(160deg,color-mix(in srgb,var(--tone) 9%,var(--paper)),var(--paper) 79%)}
+@media(prefers-reduced-motion:no-preference){html:not(.still) #archive[data-layout=reel] .entry[data-pos="0"] summary>*{transition:opacity .22s}}
+#archive[data-layout=reel] .entries.drag{cursor:grabbing}
+#archive[data-layout=reel] .entries.drag .entry{pointer-events:none}
+#archive[data-layout=reel] .entries.drag .tile-art img{transform:none}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.still) #archive[data-layout=reel] .entries.smooth:not(.drag) .entry:not(.wrap-card){transition:transform .48s cubic-bezier(.2,.78,.19,1),opacity .34s}
+}
+.reel-nav{display:flex;align-items:center;justify-content:center;gap:clamp(9px,1.35vw,22px);margin-inline:auto;max-width:488px}
+.reel-nav button{flex:none;width:46px;height:46px;border:1px solid var(--line);color:var(--accent);background:var(--paper)}
+.reel-nav button:first-child .icon{transform:rotate(180deg)}
+.reel-nav button:hover{background:var(--lift);border-color:var(--accent)}
+.reel-scrub{flex:auto;display:flex;align-items:center;gap:10px;min-width:0;font:400 .78rem/1.4 var(--mono);color:var(--muted)}
+#reel-step{color:var(--fg)}
+#reel-range{appearance:none;-webkit-appearance:none;margin:0;min-width:0;flex:1;cursor:pointer;border-radius:3px;height:46px;
+ background:linear-gradient(90deg,var(--signal) 0%,var(--accent) var(--stop),var(--line) var(--stop)) center / 100% 3px no-repeat}
+#reel-range::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--gold);border:3px solid var(--paper);box-shadow:0 0 0 1px var(--gold),0 0 12px #ffbb5444}
+#reel-range::-moz-range-thumb{box-sizing:border-box;width:14px;height:14px;border-radius:50%;background:var(--gold);border:3px solid var(--paper);box-shadow:0 0 0 1px var(--gold),0 0 12px #ffbb5444}
+@media(max-width:940px){#archive[data-layout=reel] .entries{--deck-w:55%;--depth:71%}}
+@media(max-width:850px){
+ #archive .index-head{gap:.85rem}
+ #archive .index-head .search{width:100%;flex:0 0 100%}
+ #archive .index-head .search input{width:100%}
+}
+@media(max-width:680px){
+ #archive .switch-view button{min-height:39px;font-size:.82rem;padding-inline:10px;gap:6px}
+ #archive[data-layout=reel] .entries{--deck-w:min(76%,399px);--depth:74%;margin-inline:-5.8%;padding:8px 0 19px;mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
+ #archive[data-layout=reel] .entry{--in:clamp(14px,4.5vw,22px)}
+ #archive[data-layout=reel] .entry .tile-tools{overflow-wrap:anywhere}
+ #archive[data-layout=reel] .entry .tile-meta{flex-wrap:wrap}
+ #archive[data-layout=reel] .entry .tile-prize{font-size:.68rem;left:8px;bottom:9px}
+ #archive[data-layout=reel] .entry .tile-open{width:30px;height:30px;right:10px;top:10px}
+ #archive[data-layout=reel] .filter-row{margin-bottom:.28rem}
+ #archive[data-layout=reel] .entries.one-hit{margin-inline:0;--deck-w:100%;mask-image:none}
+}
+@media(max-width:380px){
+ #archive .switch-view button:first-child span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #archive .switch-view button:first-child{width:40px}
+ #archive[data-layout=reel] .entries{--deck-w:81%}
+}
+@media(max-width:322px){
+ #archive .switch-view{padding:2px}
+ #archive .switch-view button{width:40px;padding-inline:0}
+ #archive .switch-view button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #archive[data-layout=reel] .entry .tile-prize{font-size:.625rem}
+}
+html.arriving{scroll-behavior:auto}
+/* Brass index marks echo the motion of the dial around the scenes. */
+.launch{position:absolute;inset:-31%;width:162%;stroke:#83bbff;opacity:.62;pointer-events:none}
+.opening .launch{animation:dial-start 1.29s cubic-bezier(.23,.77,.22,1) both}
+@keyframes dial-start{0%{opacity:0;transform:scale(.75) rotate(-82deg)}42%{opacity:.88}100%{opacity:.4;transform:scale(1) rotate(12deg)}}
+#name em{font-style:normal}
+:is([data-theme=dark],[data-theme=light]) #name{background:none;color:var(--fg)}
+#name em{color:var(--fg)}
+@supports ((-webkit-background-clip:text) or (background-clip:text)){
+ #name em{background:linear-gradient(106deg,#f9fcff 8%,#dcecff 34%,#92beff 74%,#6b9cfb);background-clip:text;-webkit-background-clip:text;color:transparent}
+ [data-theme=light] #name em{background-image:linear-gradient(105deg,#12264a,#0d3f9c 63%,#1c65d6)}
+}
+#name span{color:var(--gold)}
+#name span:after{box-shadow:0 0 3px 1px #fff4dc,0 0 13px 5px #feb658aa}
+.hero .role{color:var(--fg)}
+.hero .role span{color:var(--gold);margin-inline:.18em}
+.hero .kicker{color:var(--accent);letter-spacing:.105em}
+.hero .kicker:before{background:linear-gradient(90deg,var(--gold) 8%,var(--accent) 78%,transparent)}
+.studio .instrument{stroke:var(--stage-hue,var(--accent));stroke-opacity:.5}
+.studio .instrument ellipse:first-child{stroke-opacity:.86}
+.studio .moving-light{stroke-dasharray:.08 99.92;stroke-width:5;stroke-linecap:round;stroke-opacity:1;stroke:var(--gold);stroke-dashoffset:-15}
+.studio .moving-light.opposite{stroke:var(--stage-hue,var(--accent));stroke-width:4;stroke-dasharray:1.1 98.9;stroke-dashoffset:-69}
+.studio .pcb{display:none;stroke-width:1.15;stroke:var(--accent);opacity:.56}
+.studio:is([data-scene=core],[data-scene=stack]) .pcb{display:block}
+.studio .pcb path:first-child{stroke-opacity:.54}
+.studio .pcb .pin-light{stroke:var(--gold);fill:var(--gold)}
+.studio .trace-current{stroke:var(--gold);stroke-dasharray:8 92;stroke-width:2.6;stroke-linecap:round}
+.studio .stage-caption .stage-label{color:var(--fg);letter-spacing:.015em}
+.studio .field:before{background:radial-gradient(ellipse 58% 52% at 50% 52%,color-mix(in srgb,var(--stage-hue,var(--signal)) 25%,transparent),transparent 82%)}
+#enlarge.icon-button{width:auto;height:42px;padding:0 13px;font:700 .84rem/1.2 Sans,Arial,sans-serif;border-radius:13px;gap:9px;color:var(--fg);background:color-mix(in srgb,var(--surface) 82%,transparent);border-color:color-mix(in srgb,var(--accent) 27%,var(--line))}
+#enlarge.icon-button .icon{color:var(--accent);width:16px;height:16px}
+#enlarge.icon-button:is(:hover,:focus-visible){background:var(--lift);border-color:var(--accent)}
+@media(max-width:760px){
+ #enlarge.icon-button{font-size:.8rem;padding:0 .65rem;gap:7px;bottom:calc(3.55rem + .3%)}
+ .hero .bio{line-height:1.52}
+ .hero .studio .stage-caption{bottom:2.1%}
+}
+@container(max-width:310px){
+ #enlarge.icon-button span{display:none}
+ #enlarge.icon-button{width:42px;justify-content:center}
+ .studio .stage-caption{gap:4px}
+}
+@container(max-width:390px){
+ .hero .studio.seeking .stage-caption{opacity:0}
+ .hero .studio .scene-meter{left:27%;width:48%}
+}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.still) .studio.playing .moving-light{animation:orb-loop 21s infinite linear}
+ html:not(.still) .studio.playing .moving-light.opposite{animation:orb-back 15s infinite linear}
+ html:not(.still) .studio.playing .trace-current{animation:feed-contact 4.6s ease-in-out infinite}
+ html:not(.still) #enlarge.icon-button .icon{transition:transform .33s cubic-bezier(.2,.78,.2,1)}
+ #enlarge.icon-button:hover .icon{transform:scale(1.2)}
+ html:not(.still) .hero .actions .icon-button{transition:background-color .25s,transform .25s}
+ .hero .actions .icon-button:hover{background:var(--surface);transform:translateY(-3px)}
+}
+@keyframes feed-contact{0%,12%{opacity:0;stroke-dashoffset:8}30%,65%{opacity:1}85%,100%{opacity:0;stroke-dashoffset:-100}}
+@keyframes orb-loop{to{stroke-dashoffset:-115}}
+@keyframes orb-back{to{stroke-dashoffset:31}}
+@media(forced-colors:active){#name em{background:none;color:CanvasText}}
+/* Timeline and study controls */
+.jobs-view .role-row .date{letter-spacing:-.01em}
+.job:first-child .role-row:first-child .date{color:var(--accent)}
+.job-head .job-place{display:flex;flex-wrap:wrap;align-items:center;gap:0 .58em}
+.job-head .job-place span{font-size:1.18em;font-weight:bold}
+.job-links a{min-height:44px}
+#research .agent-notes{position:relative}
+#research .experiment .agent-picks button{min-height:43px;line-height:1.22}
+#research .experiment .agent-notes p{font-size:.96rem;line-height:1.56;color:var(--fg)}
+#research .study-path b{color:var(--accent)}
+#research .study-path span:last-child b{color:var(--gold)}
+#research .links a{min-height:44px}
+@media(max-width:760px){
+ #research .study-path{margin-block:1.2rem}
+ #research .experiment{margin:1.23rem 0}
+ #research .experiment .agent-picks{gap:6px}
+ .job-links a{font-size:.88rem}
+ #archive .filter-row{top:0}
+}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.still) .agent-notes p:not([hidden]){animation:note-on .26s ease-out}
+}
+@keyframes note-on{from{opacity:.4;transform:translateY(3px)}}
+/* Preserve the hero's full bleed during a resize, even before its bitmap is redrawn. */
+@supports (width:100cqw){
+ main{container-type:inline-size}
+ .hero .fibres{width:100cqw}
+}
+/* Field notes. The preview and the poster use the same image box while loading. */
+#field{--trace:var(--accent)}
+#field .field-choices,#field .field-heading{display:none}
+#field .miniature{
+  --strip:2.7rem;--tint:var(--accent);
+  position:relative;isolation:isolate;align-items:flex-end;justify-content:center;
+  width:100%;max-width:440px;aspect-ratio:1.03;
+  margin:clamp(1.35rem,3vw,3rem) auto .25rem;
+  background-position:center top;background-size:auto calc(100% - var(--strip));
+  animation:none;filter:none;border-radius:15px;
+}
+#field .miniature[data-see=agents]{--tint:color-mix(in srgb,var(--accent),#b583ff 38%)}
+#field .miniature[data-see=iot]{--tint:var(--ok)}
+#field .miniature[data-see=vision]{--tint:var(--gold)}
+#field .miniature canvas{height:calc(100% - var(--strip));z-index:1}
+#field .miniature:before{
+  content:"";position:absolute;inset:0 0 var(--strip);z-index:-1;
+  background:radial-gradient(ellipse 57% 58% at 50% 54%,color-mix(in srgb,var(--tint) 13%,transparent),transparent),
+    radial-gradient(circle,color-mix(in srgb,var(--tint) 31%,transparent) .65px,transparent .95px) center / 16px 16px;
+  mask-image:radial-gradient(ellipse 56% 64%,transparent 48%,black 65%,transparent 96%);
+}
+.field-board{
+  color:var(--tint);position:absolute;inset:0 0 var(--strip);height:calc(100% - var(--strip));
+  width:100%;pointer-events:none;mask-image:linear-gradient(to right,black 15%,transparent 26% 74%,black 85%);
+}
+.field-packet{opacity:0}
+.field-expand{
+  position:absolute;z-index:2;top:3px;right:0;width:39px;height:39px;
+  display:grid;place-items:center;border-radius:50%;color:var(--fg);
+  border:1px solid var(--line);background:color-mix(in srgb,var(--surface) 82%,transparent);
+}
+.miniature:is(:hover,:focus-visible) .field-expand{border-color:var(--tint);color:var(--tint)}
+.field-flow{
+  z-index:2;width:100%;display:flex;align-items:center;justify-content:center;
+  gap:clamp(5px,.82vw,12px);height:var(--strip);padding:0 2%;
+  font:400 clamp(.74rem,1.02vw,.9rem)/1.35 var(--mono);
+  color:var(--fg);
+}
+.field-flow span{min-width:0;overflow-wrap:anywhere}
+.field-flow i{flex:1 1 18px;min-width:12px;max-width:54px;height:1px;position:relative;color:var(--tint);background:color-mix(in srgb,currentColor 46%,transparent)}
+.field-flow i:after{content:"";position:absolute;top:-2px;right:0;width:4px;height:4px;transform:rotate(45deg);border:solid currentColor;border-width:1px 1px 0 0}
+#field .notes a{gap:8px;text-decoration:none;min-height:44px}
+#field .notes a .icon{width:16px}
+#field .notes a:is(:hover,:focus-visible){text-decoration:underline}
+#field .notes summary{line-height:1.38}
+#field .notes [open] summary{color:var(--accent)}
+#field .notes details:nth-child(3)[open] summary,#field .notes details:nth-child(3) .icon{color:var(--ok)}
+#field .notes details:last-child[open] summary,#field .notes details:last-child .icon{color:var(--gold)}
+#field .note-state{font-weight:400;color:var(--gold);background:color-mix(in srgb,var(--gold) 9%,transparent)}
+@media(min-width:761px){
+  #field.split{grid-template-columns:minmax(0,36%) minmax(0,1fr);gap:6%}
+  #field .notes details{position:relative}
+  #field .notes details:before{
+    content:"";position:absolute;inset:3.9rem auto 1.85rem 10px;
+    width:1px;background:linear-gradient(var(--trace),transparent);transform:scaleY(0);transform-origin:top;
+  }
+  #field .notes details:nth-child(3){--trace:var(--ok)}
+  #field .notes details:last-child{--trace:var(--gold)}
+  #field .notes details[open]:before{transform:scaleY(1)}
+  #field .notes details p{font-size:1rem}
+}
+@media(max-width:760px){
+  #field.split{gap:1.12rem}
+  #field article .miniature{max-width:380px;aspect-ratio:1.29;margin:.7rem auto .25rem;touch-action:pan-y pinch-zoom}
+  #field.field-ready .field-choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:1.3rem;border-block:1px solid var(--line)}
+  .field-choices button{
+    position:relative;display:flex;align-items:center;justify-content:center;gap:6px;
+    min-height:49px;min-width:0;font-size:.86rem;font-weight:700;color:var(--sub);
+  }
+  .field-choices .icon{width:17px;height:17px}
+  .field-choices button:after{content:"";position:absolute;bottom:-1px;inset-inline:0;height:2px;background:currentColor;transform:scaleX(0)}
+  .field-choices [aria-pressed=true]:after{transform:scaleX(1)}
+  .field-choices [aria-pressed=true]{color:var(--accent)}
+  .field-choices button:nth-child(3)[aria-pressed=true]{color:var(--ok)}
+  .field-choices button:last-child[aria-pressed=true]{color:var(--gold)}
+  #field.field-ready .notes{margin:0;border-bottom:0}
+  #field.field-ready .notes summary,#field.field-ready .notes details:not([open]){display:none}
+  #field.field-ready .notes details[open]{padding:1.1rem 0 0;margin:0;border-top:1px solid var(--line)}
+  #field.field-ready .field-heading{display:flex;align-items:center;gap:9px;font-size:1.14rem;letter-spacing:-.025em;flex-wrap:wrap}
+  .field-heading .icon{color:var(--accent);width:18px}
+  #field.field-ready .notes details p{margin:.6rem 0}
+}
+@media(max-width:360px){
+  .field-choices button{flex-direction:column;padding:.47rem 0;gap:1px;font-size:.76rem}
+  .field-flow{font-size:.7rem;padding-inline:0}
+  #field article .miniature{aspect-ratio:1.13}
+}
+@media(prefers-reduced-motion:no-preference){
+  html:not(.still) #field .notes details:before,html:not(.still) .field-choices button:after,
+  html:not(.still) .field-expand{transition:transform .36s cubic-bezier(.16,.8,.24,1),border-color .28s}
+  html:not(.still) .miniature:is(:hover,:focus-visible) .field-expand{transform:scale(1.08)}
+  html:not(.still) .miniature.in-view .field-packet{opacity:1;animation:field-trace 4.4s linear infinite}
+  html:not(.still) .miniature.in-view .field-packet:last-child{animation-direction:reverse}
+  html:not(.still) .miniature.in-view .field-flow i:before{
+    content:"";position:absolute;top:-4px;left:0;width:100%;height:9px;
+    background:radial-gradient(circle at 4px 50%,currentColor 1.7px,transparent 4px);opacity:0;animation:field-hop 3.4s ease-in-out infinite;
+  }
+  html:not(.still) .miniature.in-view .field-flow i:last-of-type:before{animation-delay:1.24s}
+  body:has(dialog[open]) .miniature.in-view .field-packet,
+  body:has(dialog[open]) .miniature.in-view .field-flow i:before{animation-play-state:paused!important}
+}
+@keyframes field-trace{to{stroke-dashoffset:-100}}
+@keyframes field-hop{0%{opacity:0;transform:translateX(-4px)}4%,29%{opacity:1}40%,100%{opacity:0;transform:translateX(calc(100% - 4px))}}
+/* Medallions sit on a single engraved line, vertical on phones. */
+.honor-heading{display:flex;justify-content:space-between;align-items:center;gap:.75rem}
+#awards .ed-honors{
+ --mint-size:clamp(102px,9vw,130px);
+ --engraving:color-mix(in srgb,var(--gold) 42%,transparent);
+ position:relative;isolation:isolate
+}
+.ed-honors:before{
+ content:'';position:absolute;pointer-events:none;z-index:-1;
+ inset:calc(var(--mint-size) * .4375) 0 auto;height:1px;
+ background:linear-gradient(90deg,transparent,var(--engraving) 32%,var(--engraving) 68%,transparent)
+}
+#awards .ed-seal{width:var(--mint-size);max-width:100%;filter:drop-shadow(0 5px 8px #0003)}
+.ed-flash{opacity:0}
+#awards .credential>div{min-width:0;overflow-wrap:anywhere}
+#awards .credential h3{letter-spacing:-.035em;text-wrap:balance}
+#awards .credential a{
+ display:flex;gap:.48rem;align-items:center;min-height:44px;max-width:100%;
+ padding:.56rem 0;margin-bottom:0;color:var(--accent);
+ font-size:.93rem;line-height:1.32;font-weight:700
+}
+#awards .credential a:is(:hover,:focus-visible){color:var(--fg)}
+#awards .credential a .icon{flex:none}
+@media(min-width:761px){
+ #awards .credential+.credential{border:none}
+ #awards .credential+.credential:after{
+  content:'';position:absolute;top:calc(var(--mint-size) * .4375 - 2px);left:-2px;
+  width:5px;height:5px;transform:rotate(45deg);background:var(--gold);box-shadow:0 0 9px var(--engraving)
+ }
+ #awards .credential>div{display:flex;flex-direction:column;flex:1;align-items:center}
+ #awards .credential h3+p{margin-bottom:.42rem}
+ #awards .credential a{margin-top:auto}
+}
+@media(max-width:760px){
+ #awards .ed-honors{--mint-size:clamp(72px,21vw,96px)}
+ .ed-honors:before{
+  inset:calc(var(--mint-size) * .5) auto calc(var(--mint-size) * .6) calc(var(--mint-size) * .5);
+  width:1px;height:auto;background:linear-gradient(var(--engraving),var(--line),var(--engraving))
+ }
+ #awards .credential{grid-template-columns:var(--mint-size) minmax(0,1fr);border:0;align-items:center;padding:1.04rem 0}
+ #awards .credential:first-child{padding-top:0}
+ #awards .credential:last-child{padding-bottom:0}
+ #awards .credential:before{left:calc(var(--mint-size) * .5 - 62px);top:calc(50% - 60px)}
+ #awards .credential+.credential>div{position:relative}
+ #awards .credential+.credential>div:before{content:'';position:absolute;top:-1.05rem;left:0;right:0;border-top:1px solid var(--line)}
+ #awards .credential h3{text-wrap:pretty}
+ #awards .credential a{margin:.1rem 0 0;font-size:.9rem}
+}
+@media(max-width:560px){
+ #education #ed-honors{font-size:clamp(1.44rem,7vw,2rem)}
+}
+@media(max-width:359px){
+ #awards .ed-honors{--mint-size:56px}
+ #awards .credential h3{font-size:1.17rem}
+ #awards .credential a{font-size:.87rem}
+}
+/* Keep both DataCamp documents inside one standard thumbnail. */
+#certs .proof-pair{width:100%;min-width:0;grid-template-columns:minmax(0,2.14fr) minmax(0,1fr);gap:4%;padding-inline:4%;background:var(--surface)}
+#certs .proof-pair img{position:static;width:100%;height:auto;min-width:0;border-radius:4%;box-shadow:0 1px 4px #0002}
+#certs .credential>span:nth-child(2){min-width:0;overflow-wrap:anywhere;text-wrap:pretty}
+#certs .paper-mark{background:linear-gradient(145deg,var(--lift),var(--paper))}
+#certs .paper-mark .ed-mark{color:var(--accent);background:none;border:none}
+#certs .credential:is(:hover,:focus-visible){background:linear-gradient(90deg,transparent,var(--surface) 65%,transparent)}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.still) .ed-seal.is-minted .ed-flash{animation:mint-pass 1.04s .14s ease-in-out}
+ html:not(.still) .honor-study .icon{transition:transform .24s ease-out}
+ html:not(.still) .honor-study:is(:hover,:focus-visible) .icon{transform:translateX(4px)}
+}
+@keyframes mint-pass{
+ 0%{transform:translateX(-56px);opacity:0}
+ 24%,67%{opacity:.94}
+ 100%{transform:translateX(56px);opacity:0}
+}
+@media(prefers-reduced-motion:reduce){
+ #awards .ed-honors .ed-seal,#certs .credential .proof-thumb{transform:none}
+}
+html.still #awards .ed-seal,html.still #certs .proof-thumb{transform:none}
+/* Inline evidence, with a shared two-view control for paired documents. */
+#awards .honor-story{max-width:39ch;font-size:.95rem;color:var(--sub);line-height:1.6;text-wrap:pretty;margin:.38rem 0 .48rem}
+.award-media{width:min(100%,252px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:.4rem 0 .18rem;container-type:inline-size}
+#awards .award-media a{display:grid;gap:0;padding:0;margin:0;overflow:hidden;border-radius:10px;background:var(--surface);box-shadow:0 0 0 1px var(--line);color:var(--fg);font-size:clamp(.72rem,2.8vw,.82rem);text-decoration:none}
+.award-media img{width:100%;height:auto;aspect-ratio:1.52;object-fit:cover;object-position:center 35%}
+.award-pair a:last-child img{object-fit:contain;background:#fcfbfc}
+#awards .award-media span{position:relative;display:flex;align-items:center;justify-content:center;gap:.4em;padding:.48rem .16rem}
+#awards .award-media .icon{width:13px;height:13px;color:var(--accent)}
+#awards .award-media a:is(:hover,:focus-visible){box-shadow:0 0 0 1px var(--gold);color:var(--gold)}
+#proof-options{display:flex;gap:4px;margin:1rem var(--edge) 0;background:var(--surface);padding:4px;border:1px solid var(--line);border-radius:14px}
+#proof-options button{min-height:44px;color:var(--muted);font-weight:700;flex:1;border-radius:10px;font-size:.93rem}
+#proof-options button[aria-pressed=true]{color:var(--accent);background:var(--lift);box-shadow:inset 0 0 0 1px var(--accent)}
+#proof-options:not([hidden])+#proof-details{padding-top:.95rem}
+#proof-view.proof-badge:not(.enlarged) img{object-fit:scale-down}
+#proof-options[hidden]{display:none}
+#reel{scroll-margin-block-start:120px}
+@media (max-width:360px),(min-width:761px) and (max-width:900px){
+ #awards .award-media .icon{display:none}
+}
+@media(prefers-reduced-motion:no-preference) and (hover:hover){
+ html:not(.still) .award-media a{transition:transform .24s ease,box-shadow .24s}
+ html:not(.still) .award-media a:is(:hover,:focus-visible){transform:translateY(-3px)}
+}
+/* Show how the second bank file changes the review window. */
+.midnight{position:relative;display:flex;justify-content:space-between;isolation:isolate;margin:1rem 0 .45rem;padding:.65rem 0 0;font:.78rem/1.5 var(--mono);font-variant-numeric:tabular-nums}
+.midnight span{text-align:center;min-width:4.5em;color:var(--accent)}
+.midnight span:nth-child(2){color:var(--gold)}
+.midnight span:nth-child(3){color:var(--muted)}
+.midnight:before,.midnight:after{content:'';position:absolute;top:1.1rem;inset-inline:2.25em;height:2px;z-index:-1;background:var(--line)}
+.midnight:after{background:linear-gradient(90deg,var(--signal),var(--accent) 48%,var(--ok));transform-origin:left;transform:scaleX(.49)}
+.midnight span:before{content:'';display:block;width:.9em;height:.9em;background:currentColor;border:3px solid var(--surface);border-radius:50%;margin:0 auto .58rem;box-shadow:0 0 0 1px currentColor}
+.midnight span:nth-child(2):before{border-radius:3px;transform:rotate(45deg)}
+.midnight span:nth-child(3):before{background:var(--surface)}
+.example:has(.payment:not([hidden])) .midnight:after{transform:none}
+.example:has(.payment:not([hidden])) .midnight span:last-child{color:var(--ok)}
+.example:has(.payment:not([hidden])) .midnight span:last-child:before{background:currentColor;box-shadow:0 0 0 1px currentColor,0 0 14px color-mix(in srgb,currentColor 52%,transparent)}
+#project-info .example{border:1px solid var(--line);background:linear-gradient(125deg,var(--blueglow),transparent 72%),var(--surface);border-radius:16px}
+#project-info .example button{display:block;padding:.58rem .9rem;border-radius:10px;box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 46%,transparent);margin-top:.8rem;background:var(--blueglow);font-size:.93rem}
+#project-info .example button:hover{background:var(--lift);text-decoration:none}
+#project-info .words{letter-spacing:normal;line-height:1.95}
+#project-info .words b{display:inline-block;border-radius:.34em;background:var(--lift);box-shadow:0 0 0 1px var(--line);padding:0 .2em}
+#project-info .words span{font:400 .78em var(--mono);margin-inline:.16em;color:var(--gold)}
+@media(max-width:390px){
+ #project-info .example{padding:.95rem}
+ #project-info .example .row{flex-wrap:wrap}
+ #project-info .words{font-size:clamp(.85rem,4.4vw,1.15rem)}
+}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.still) .midnight:after{transition:transform .45s ease}
+ html:not(.still) .midnight span:last-child{transition:color .21s .2s}
+ html:not(.still) .words b{animation:boundary .35s calc(65ms * var(--i)) both}
+ @keyframes boundary{from{opacity:.25;transform:translateY(4px)}}
+}
+
+#awards .award-media a:only-child{grid-column:1/-1}
+.award-media a:only-child img{aspect-ratio:3.17;object-position:center 39%}
+.award-media a[href="node-red.jpg"] img{object-position:center 72%}
+@media(min-width:761px){
+ #awards .award-media{margin-top:auto}
+ #awards .credential .award-media+a{margin-top:.15rem}
+ #awards .honor-story{margin-bottom:1.08rem}
+}
+.award-media a[href="tqp_award.jpg"] img{object-position:center 19%}
+#proof-thai{font:700 .97rem/1.6 TokenThai,Thonburi,'Noto Sans Thai',Tahoma,sans-serif;color:var(--accent);margin-top:.45rem}
+.scores{width:100%;table-layout:fixed;border-collapse:collapse;font:400 clamp(.78rem,3.55vw,.96rem)/1.45 var(--mono);margin:1.3rem auto;text-align:right}
+.scores caption,.route-sample .micro{font:400 .76rem/1.45 var(--mono);text-transform:uppercase;letter-spacing:.055em;text-align:left;color:var(--accent)}
+.scores caption{margin-bottom:.4rem}
+.scores th,.scores td{padding:.73rem 0 .73rem .12rem;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.scores th{font-family:Sans,Arial,sans-serif}
+.scores th:first-child{width:43%;text-align:left}
+.scores strong{color:var(--ok);font-weight:400;background:color-mix(in srgb,var(--ok) 9%,transparent);padding:.23rem;border-radius:5px}
+.scores small{display:block;color:var(--muted);font-weight:400;font-size:.9em}
+.route-sample{flex-direction:column;margin:1.2rem 0;gap:.75rem;padding:clamp(.75rem,3.5vw,1.22rem);border:1px solid var(--line);border-radius:16px;background:linear-gradient(125deg,var(--blueglow),transparent 72%),var(--surface)}
+.sample-picks{display:flex;align-items:stretch;gap:.24rem;background:var(--paper);padding:.2rem;border-radius:12px}
+.sample-picks button{min-height:44px;flex:1;font-weight:700;font-size:clamp(.77rem,3.2vw,.92rem);color:var(--sub);border-radius:9px}
+.sample-picks button[aria-pressed=true]{background:var(--lift);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.sample-case{display:grid;gap:.45rem;font-size:.95rem;line-height:1.52}
+.sample-case q{display:block;justify-self:end;max-width:93%;padding:.53rem .87rem;border-radius:15px 15px 3px;background:var(--btn);color:white}
+.sample-case strong{color:var(--ok);display:flex;gap:.5rem;align-items:center;margin-top:.3rem}
+.sample-case strong svg{width:1rem;height:1rem}
+.sample-case span{color:var(--sub);text-wrap:pretty}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.still) .sample-case{animation:boundary .26s ease-out both}
+}
 /* Noto Sans Thai © 2010, 2012–2020 Google Inc., 2015–2020 Google LLC. SIL Open Font License 1.1 reproduced below. */
-@font-face{font-family:TokenThai;src:url(assets/fonts/thai.woff) format("woff");font-style:normal;font-weight:700;font-display:swap}
+@font-face{font-family:TokenThai;src:url(assets/fonts/thai.woff?v=2) format("woff");font-style:normal;font-weight:700;font-display:swap}
 
 [data-art="robot"]{background-image:url("assets/motion/core-poster.webp")}
 </style>
@@ -2114,6 +2544,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </style>
 <script>
 try { if (localStorage.getItem('mart-pause')==='1') document.documentElement.classList.add('still'); } catch {}
+// Land on linked sections directly, without playing every preceding scene on the way.
+if (location.hash) {
+  document.documentElement.classList.add('arriving');
+  window.addEventListener('load',()=>requestAnimationFrame(()=>document.documentElement.classList.remove('arriving')),{once:true});
+}
 if (!location.hash && !document.documentElement.classList.contains('still') && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('opening');
 </script>
 </head>
@@ -2121,6 +2556,12 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
 <canvas id="sky" aria-hidden="true"></canvas>
 <div id="splash">
  <div class="insignia" aria-hidden="true">
+  <svg class="launch" viewBox="0 0 440 440" fill="none">
+   <circle cx="220" cy="220" r="158" pathLength="180" stroke-dasharray=".21 1.79" stroke-width="9"/>
+   <circle cx="220" cy="220" r="161" pathLength="360" stroke-dasharray=".35 29.65" stroke-width="21"/>
+   <circle cx="220" cy="220" r="192" pathLength="360" stroke-dasharray="47 7 3 29 4" stroke-width="1.3"/>
+   <path d="M220 7v31m0 364v31M7 220h31m364 0h31" stroke="#fed897" stroke-width="2"/>
+  </svg>
   <div class="halo"><b></b><b></b><b></b></div>
   <div class="coin"><svg viewBox="0 0 72 40" aria-hidden="true"><g transform="translate(7 2) skewX(-10)">
    <path fill="currentColor" d="M0 0h8v14L22 0h10L15 17l17 19H21L8 21v15H0Z"/>
@@ -2220,9 +2661,9 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
   <div class="fibres" aria-hidden="true"><div class="current"><canvas></canvas></div></div>
   <div class="intro">
    <p class="kicker">Hi, I’m Mart</p>
-   <h1 id="name">Kunakorn<br>Pruksakorn<span>.</span></h1>
+   <h1 id="name">Kunakorn<br><em>Pruksakorn</em><span>.</span></h1>
    <p class="role">Assistant Manager <span>·</span> AI Engineer</p>
-   <p class="bio">I started out programming controllers at a brewery. Today I build tools at <strong>MTS&nbsp;Gold&nbsp;Group</strong> that help people check payments and track requests in chat.</p>
+   <p class="bio">I started with PLCs and SCADA at a brewery. Today I build tools at <strong>MTS&nbsp;Gold&nbsp;Group</strong> that match bank transfers and let colleagues check support tickets in chat.</p>
    <div class="actions">
     <a class="primary" href="#projects"><svg class="icon grid" viewBox="0 0 24 24" aria-hidden="true"><use href="#grid"/></svg> View projects</a>
     <span class="divider"></span>
@@ -2238,6 +2679,28 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
    <div class="studio" data-scene="core">
     <div class="field" aria-hidden="true"></div>
     <svg viewBox="0 0 600 550" class="tracks" aria-hidden="true">
+     <defs>
+      <linearGradient id="orbital-metal" x1="0" y1=".5" x2="1" y2=".42">
+       <stop stop-color="var(--accent)" stop-opacity=".25"/><stop offset=".28" stop-color="var(--signal)" stop-opacity=".83"/>
+       <stop offset=".53" stop-color="var(--accent)" stop-opacity=".26"/><stop offset=".84" stop-color="var(--gold)"/><stop offset="1" stop-color="var(--signal)" stop-opacity=".44"/>
+      </linearGradient>
+      <g id="etched-arm">
+       <path d="M172 191H135L86 142H43 M179 202H130L81 153H58 M122 209L85 172H32"/>
+       <path class="trace-current" d="M172 191H135L86 142H43" pathLength="100"/>
+       <circle cx="39" cy="142" r="3.2"/><circle cx="28" cy="172" r="3.2"/>
+       <circle cx="55" cy="153" r="2.4" class="pin-light"/>
+      </g>
+     </defs>
+     <g class="pcb">
+      <use href="#etched-arm"/><use href="#etched-arm" transform="translate(600 549) rotate(180)"/>
+      <use href="#etched-arm" transform="translate(1 545) scale(1 -1)"/><use href="#etched-arm" transform="translate(598 -6) scale(-1 1)"/>
+     </g>
+     <g transform="translate(300 277) rotate(-23)" class="instrument">
+      <ellipse rx="315" ry="216" pathLength="360" stroke="url(#orbital-metal)" stroke-dasharray="44 23 8 27 1 4 9 6 45 20 24 21 31 26 6 4 36 25"/>
+      <ellipse rx="322" ry="222" pathLength="360" stroke-dasharray=".14 2.86" stroke-width="4"/>
+      <ellipse rx="315" ry="216" class="moving-light" pathLength="100"/>
+      <ellipse rx="310" ry="211" class="moving-light opposite" pathLength="100"/>
+     </g>
      <g transform="translate(300 319) rotate(-13)">
       <ellipse rx="292" ry="148" pathLength="100" class="orbit"/>
       <ellipse rx="292" ry="148" pathLength="100" class="pulse"/>
@@ -2258,7 +2721,7 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
     <div class="location"><svg class="icon pin" viewBox="0 0 24 24" aria-hidden="true"><use href="#pin"/></svg> Bangkok<span class="timebox" hidden><time id="bkk"></time> ICT</span></div>
     <span class="stage-caption" aria-hidden="true"><span class="stage-number">01</span><span class="stage-label">AI compute</span></span>
    </div>
-   <button class="icon-button js-only" id="enlarge" type="button" aria-label="Expand 3D scene" title="Expand 3D scene"><svg class="icon expand" viewBox="0 0 24 24" aria-hidden="true"><use href="#expand"/></svg></button>
+   <button class="icon-button js-only" id="enlarge" type="button" aria-label="Expand 3D scene" title="Expand 3D scene"><span>Explore</span><svg class="icon expand" viewBox="0 0 24 24" aria-hidden="true"><use href="#expand"/></svg></button>
    <figcaption class="dock" hidden>
     <div class="choices" role="group" aria-label="Choose a 3D scene">
      <button type="button" data-scene="core" aria-pressed="true" aria-label="AI engineering" title="AI engineering"><svg class="icon chip" viewBox="0 0 24 24" aria-hidden="true"><use href="#chip"/></svg><span>AI compute</span></button>
@@ -2301,7 +2764,7 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
     </div>
     <div class="job-copy career">
      <div class="role-row"><h4>Electrical &amp; Automation Engineer</h4><span class="date">Feb 2022 – Jun 2026</span></div>
-     <p>I looked after Siemens S7-1500 controllers and Braumat SCADA on the production lines. A low battery alarm often meant walking out to the line to find the right cabinet.</p>
+     <p>I looked after Siemens S7-1500 controllers and Braumat SCADA on the production lines. When a battery alarm came in, the first question was which cabinet to check.</p>
      <p>I built a dashboard that showed the maintenance team which PLC raised the alarm and how often it had happened. That project won first prize at Boon Rawd Excellence in Manufacturing in 2025.</p>
      <p>Later, I used OCR and vector search to build a RAG assistant for our Braumat manuals and I/O lists. I also used production history to forecast CO₂ demand.</p>
      <div class="job-links"><a href="#p-plc-batteries">PLC alerts <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a><a href="#p-flare">Flare gas <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a><a href="#p-co2-forecast">CO₂ forecast <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a></div>
@@ -2334,23 +2797,34 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
   </article>
  </div>
  <div id="awards" aria-labelledby="ed-honors">
-  <h2 id="ed-honors">Honors &amp; awards</h2>
+  <div class="honor-heading">
+   <h2 id="ed-honors">Honors &amp; awards</h2>
+  </div>
   <svg aria-hidden="true" width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
    <defs>
     <linearGradient id="ed-alloy" x1="0" x2=".88" y1="0" y2="1">
      <stop stop-color="#ffdb90"/><stop offset=".25" stop-color="#ffefbf"/><stop offset=".44" stop-color="#b57938"/>
      <stop offset=".65" stop-color="#ffe5a9"/><stop offset="1" stop-color="#98652b"/>
     </linearGradient>
-    <radialGradient id="ed-enamel" cx=".29" cy=".14" r=".97">
-     <stop stop-color="#28436b"/><stop offset=".5" stop-color="#101f3c"/><stop offset="1" stop-color="#060e1e"/>
+    <radialGradient id="ed-enamel" cx=".31" cy=".14" r=".91">
+     <stop stop-color="#43658a"/><stop offset=".37" stop-color="#172e4c"/><stop offset=".79" stop-color="#091529"/><stop offset="1" stop-color="#263852"/>
     </radialGradient>
+    <clipPath id="ed-face"><circle cx="48" cy="42" r="31"/></clipPath>
+    <linearGradient id="ed-glint">
+     <stop stop-color="#ffefc6" stop-opacity="0"/><stop offset=".46" stop-color="#fff7d9" stop-opacity=".28"/>
+     <stop offset=".57" stop-color="#fffce4" stop-opacity=".55"/><stop offset="1" stop-color="#ffefc6" stop-opacity="0"/>
+    </linearGradient>
     <g id="ed-laurel" fill="url(#ed-alloy)">
      <path d="M49 87Q11 80 12 46Q12 76 49 85ZM40 83Q30 75 19 79Q30 88 40 83ZM32 78Q33 69 22 65Q23 75 32 78ZM21 74Q10 73 7 61Q18 63 21 74ZM17 65Q13 58 21 51Q24 58 17 65ZM13 59Q4 55 6 41Q14 47 13 59ZM12 46Q10 36 18 31Q19 39 12 46Z"/>
     </g>
     <g id="ed-metal">
-     <circle cx="48" cy="42" r="30" fill="url(#ed-alloy)"/>
-     <circle cx="48" cy="42" r="28" fill="url(#ed-enamel)"/>
-     <circle cx="48" cy="42" r="24.5" stroke="url(#ed-alloy)" stroke-width="1.7" stroke-dasharray="1 3" fill="none"/>
+     <path d="M12 35A37 37 0 0 1 40 6M56 6A37 37 0 0 1 84 35" stroke="url(#ed-alloy)" fill="none" stroke-dasharray=".6 2.4"/>
+     <circle cx="48" cy="43.5" r="31.5" fill="#9d6631"/>
+     <circle cx="48" cy="42" r="31" stroke="#f2d095" stroke-width=".6" fill="url(#ed-alloy)"/>
+     <circle cx="48" cy="42" r="29" fill="#543314" stroke="url(#ed-alloy)" stroke-dasharray=".7 1.3" stroke-width="2.2"/>
+     <circle cx="48" cy="42" r="27" fill="url(#ed-enamel)" stroke="url(#ed-alloy)" stroke-width="1.8"/>
+     <circle cx="48" cy="42" r="23.6" stroke="url(#ed-alloy)" stroke-width="1.25" stroke-dasharray=".62 2.47" fill="none"/>
+     <path d="M11 33q0 6 5 6-5 0-5 6 0-6-5-6 5 0 5-6ZM85 33q0 6 5 6-5 0-5 6 0-6-5-6 5 0 5-6Z" fill="#ffe4a4"/>
      <use href="#ed-laurel"/><use href="#ed-laurel" transform="translate(96 0) scale(-1 1)"/>
      <path d="m48 3 1.8 4.6 4.9.4-3.8 3.3 1.2 4.8-4.1-2.7-4.1 2.7 1.2-4.8L41.3 8l4.9-.4Z" fill="#ffe4a4"/>
     </g>
@@ -2361,22 +2835,43 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
     <svg class="ed-seal" aria-hidden="true" viewBox="0 0 96 94">
      <use href="#ed-metal"/>
      <path d="m29 39 19-9 19 9-19 9ZM36 43v10q12 7 24 0V43m5-3v12" class="ed-insignia"/>
+     <g clip-path="url(#ed-face)"><path class="ed-flash" fill="url(#ed-glint)" d="M45 10H72L49 74H22Z"/></g>
     </svg>
     <div>
      <p class="ed-year">2025</p>
      <h3>Good Academic Performance Award</h3>
-     <p>NIDA</p>
+     <p>NIDA · Graduate School of Applied Statistics</p>
+     <p class="honor-story">NIDA recognized my academic work in the Data Analytics and Data Science master’s program for the 2024 academic year.</p>
+     <div class="award-pair award-media" role="group" aria-label="NIDA award">
+      <a data-picture data-caption="NIDA · 2024 academic year" href="assets/credentials/nida-ceremony.jpg" aria-haspopup="dialog">
+       <img alt="" loading="lazy" decoding="async" width="1590" height="1051" src="assets/credentials/nida-ceremony.jpg">
+       <span>Ceremony <svg class="icon expand" viewBox="0 0 24 24" aria-hidden="true"><use href="#expand"/></svg></span>
+      </a>
+      <a data-picture data-caption="NIDA · Issued 25 September 2025" href="assets/credentials/nida-certificate.jpg" aria-haspopup="dialog">
+       <img alt="" loading="lazy" decoding="async" width="1590" height="1145" src="assets/credentials/nida-certificate.jpg">
+       <span>Certificate <svg class="icon expand" viewBox="0 0 24 24" aria-hidden="true"><use href="#expand"/></svg></span>
+      </a>
+     </div>
+     <a class="honor-study" href="#research">Master’s research <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a>
     </div>
    </article>
    <article class="credential">
     <svg class="ed-seal" aria-hidden="true" viewBox="0 0 96 94">
      <use href="#ed-metal"/>
      <path d="M40 35 49 29V55M40 55H58" class="ed-insignia" style="stroke-width:4"/>
+     <g clip-path="url(#ed-face)"><path class="ed-flash" fill="url(#ed-glint)" d="M45 10H72L49 74H22Z"/></g>
     </svg>
     <div>
      <p class="ed-year">2025</p>
      <h3>First prize</h3>
      <p>Boon Rawd Excellence in Manufacturing</p>
+     <p class="honor-story">I built a dashboard for the maintenance team. Before heading out to the line, they could see which PLC had raised a battery alarm and whether it had happened before.</p>
+     <div class="award-media">
+      <a data-picture href="node-red.jpg" data-caption="Boon Rawd Excellence in Manufacturing · 2025" aria-haspopup="dialog">
+       <img alt="" loading="lazy" decoding="async" width="493" height="531" src="node-red.jpg">
+       <span>Node-RED &amp; Power BI <svg class="icon expand" viewBox="0 0 24 24" aria-hidden="true"><use href="#expand"/></svg></span>
+      </a>
+     </div>
      <a class="ed-work" href="#p-plc-batteries">PLC battery monitoring <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a>
     </div>
    </article>
@@ -2384,13 +2879,20 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
     <svg class="ed-seal" aria-hidden="true" viewBox="0 0 96 94">
      <use href="#ed-metal"/>
      <path d="M37 29H59Q59 47 48 47T37 29M37 33H31Q31 42 40 42M59 33H65Q65 42 56 42M48 48V56M40 56H56" class="ed-insignia"/>
+     <g clip-path="url(#ed-face)"><path class="ed-flash" fill="url(#ed-glint)" d="M45 10H72L49 74H22Z"/></g>
     </svg>
     <div>
      <p class="ed-year">2023</p>
      <h3>Golden Award</h3>
      <p>Thailand Quality Prize</p>
+     <p class="honor-story">We tracked flare gas readings throughout each shift and sent alerts to the operators. We estimated the savings at about THB 600,000 a year.</p>
+     <div class="award-media">
+      <a class="ed-photo" data-picture href="tqp_award.jpg" aria-haspopup="dialog">
+       <img alt="" loading="lazy" decoding="async" width="1280" height="940" src="tqp_award.jpg">
+       <span>Award ceremony <svg class="icon expand" viewBox="0 0 24 24" aria-hidden="true"><use href="#expand"/></svg></span>
+      </a>
+     </div>
      <a class="ed-work" href="#p-flare">Flare gas monitoring <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a>
-     <a class="ed-photo" data-picture href="tqp_award.jpg">Award photo <svg class="icon expand" viewBox="0 0 24 24" aria-hidden="true"><use href="#expand"/></svg></a>
     </div>
    </article>
   </div>
@@ -2488,11 +2990,10 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
    <div class="date">SSRN preprint · May 2026</div>
    <h3>How five AI agents selected stocks</h3>
    <p class="byline">Kunakorn Pruksakorn &amp; Ekarat Rattagan · NIDA</p>
-   <p>For my master’s project at NIDA, I gave five agents the same list of U.S. tech stocks. One read the news, another checked price momentum. I used LangGraph to combine their scores into five weekly picks.</p>
+   <p>For my master’s project at NIDA, I gave five agents the same list of U.S. tech stocks. One read the news. Another checked price momentum. I used LangGraph to combine their scores into five weekly picks.</p>
    <div class="study-path" aria-label="Research design">
     <span><b>90</b>stocks</span><svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg><span><b>5</b>agents</span><svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg><span><b>5</b>picks</span><svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg><span><b>9</b>weeks</span>
    </div>
-   <p>I tracked the picks against three benchmarks for nine weeks. That gave me a chance to study where the agents disagreed. It’s too short a period to draw conclusions about long-term returns.</p>
    <div class="experiment">
     <h4>The five agents</h4>
     <div class="agent-picks" role="group" aria-label="Explore research agents">
@@ -2510,6 +3011,7 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
      <p>The risk agent examined volatility, potential losses and five-day value at risk.</p>
     </div>
    </div>
+   <p class="research-limits">I tracked the picks against three benchmarks for nine weeks. That was enough to see where the agents disagreed, but too short to judge long-term returns.</p>
    <p class="citation"><cite>An Agentic Artificial Intelligence Framework for Weekly Stock Portfolio Selection in the United States Technology Sector</cite></p>
    <div class="links">
     <a href="https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6837695"><svg class="icon paper" viewBox="0 0 24 24" aria-hidden="true"><use href="#paper"/></svg> Preprint</a>
@@ -2522,6 +3024,12 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
  <section id="projects" class="block wrap">
   <div id="archive">
    <div class="row index-head"><h2>Projects</h2>
+    <div class="switch-view js-only" role="group" aria-label="Project layout" hidden>
+     <button type="button" aria-pressed="true" aria-controls="project-list" data-layout="grid"><svg class="icon grid" viewBox="0 0 24 24" aria-hidden="true"><use href="#grid"/></svg><span>Grid</span></button>
+     <button type="button" aria-pressed="false" aria-controls="project-list" id="reel" data-layout="reel">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.7" y="4.1" width="10.6" height="15.8" rx="2.3"/><path d="M3.7 6H2.4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1.3M20.3 6h1.3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-1.3"/></svg><span>Reel</span>
+     </button>
+    </div>
     <label class="search js-only"><svg class="icon magnify" viewBox="0 0 24 24" aria-hidden="true"><use href="#magnify"/></svg><input id="query" type="search" aria-label="Search projects and tools" placeholder="Search projects or tools" autocomplete="off"></label>
    </div>
    <div class="row filter-row js-only">
@@ -2534,7 +3042,7 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
     </div>
     <span role="status" class="micro" id="count"></span><div id="filmstrip" aria-hidden="true"></div>
    </div>
-   <div class="entries">
+   <div class="entries" id="project-list">
 <details class="entry" id="p-reconciliation" data-group="Operations" data-meta="MTS Gold Group · In development">
       <summary>
        <span class="tile-art" data-art="reconciliation">
@@ -2550,6 +3058,9 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
        <p>When a payment crosses midnight, the order and the transfer can land in separate daily reports. Try adding the next day’s bank file below.</p>
        <div class="example" data-demo="dates">
         <span class="micro">Example · Fictional records</span>
+        <div class="midnight" aria-hidden="true">
+         <span>23:58</span><span>00:00</span><span>00:02</span>
+        </div>
         <div class="row"><strong>Order A17</strong><time datetime="2026-06-30T23:58:00+07:00">30 Jun · 23:58</time></div>
         <div class="row payment" hidden><strong>Payment A17</strong><time datetime="2026-07-01T00:02:00+07:00">1 Jul · 00:02</time></div>
         <p role="status">The June 30 report shows an order with no payment.</p>
@@ -2571,8 +3082,8 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
        <span class="tile-tools">n8n / TikTok Shop API</span>
       </summary>
       <div class="info">
-       <p>I set up n8n to pull a sales report from the TikTok Shop API each day and save it in a shared folder.</p>
-       <p>I put the date in each filename. That way, a teammate can see which days are missing without opening any reports.</p>
+       <p>I ran n8n in Docker and scheduled a daily export from the TikTok Shop API. The workflow saves the report in a folder the sales team can open directly.</p>
+       <p>A missing report and a day with no sales are two different things. I put the date in the filename so that if Monday’s file is followed by Wednesday’s, the team knows to check Tuesday’s export first.</p>
        <div class="chips"><span>TikTok Shop API</span><span>n8n</span><span>Docker</span></div>
       </div>
     </details>
@@ -2588,8 +3099,34 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
        <span class="tile-tools">Ticketing API / Chat / LLMs</span>
       </summary>
       <div class="info">
-       <p>I built our ticketing app and connected Mochi to its API. When someone asks about a request, the answer comes from the same record the support team updates.</p>
-       <p>Mochi answers routine questions with rules. When a question needs a language model, the app masks personal details before sending it on.</p>
+       <p>I built and deployed the ticket desk where staff submit, assign and track requests. I connected Mochi to its API so people could follow up from chat.</p>
+       <p>“How do I file a request?” and “Has anyone picked up my ticket?” sound similar. Only the second one needs a live lookup.</p>
+       <div class="route-sample js-only" role="group" aria-label="Mochi routing example">
+        <div class="micro">Mochi · Sample questions</div>
+        <div class="sample-picks">
+         <button type="button" aria-pressed="true">Status</button>
+         <button type="button" aria-pressed="false">How to file</button>
+         <button type="button" aria-pressed="false">Free text</button>
+        </div>
+        <div aria-live="polite" aria-atomic="true">
+         <div class="sample-case">
+          <q>Has anyone picked up my ticket?</q>
+          <strong><svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg> Ticketing API</strong>
+          <span>Mochi checks the current assignment in the same record the support team updates.</span>
+         </div>
+         <div class="sample-case" hidden>
+          <q>How do I submit a request?</q>
+          <strong><svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg> Saved instructions</strong>
+          <span>A rule recognizes the question and returns the steps for filing a ticket.</span>
+         </div>
+         <div class="sample-case" hidden>
+          <q>Can you help me explain this issue?</q>
+          <strong><svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg> Privacy check</strong>
+          <span>When a question needs a language model, the app masks personal details before sending the text.</span>
+         </div>
+        </div>
+       </div>
+       <p>I also explored whether agents could spot recurring issues across tickets.</p>
        <div class="chips"><span>Ticketing API</span><span>LLMs</span><span>Workflow automation</span></div>
       </div>
     </details>
@@ -2612,7 +3149,7 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
         <p class="words" lang="th" aria-live="polite">ตรวจสอบยอดชำระเงิน</p>
         <button type="button" aria-pressed="false">Show word boundaries</button>
        </div>
-       <p>I tuned the threshold that turns those scores into word boundaries. My entry placed second on the private leaderboard.</p>
+       <p>I tuned the cutoff for starting a new word. Set it too low and the model splits words in the middle. Set it too high and it joins separate words. My entry placed second on the private leaderboard with a score of 0.97628.</p>
        <div class="chips"><span>PyTorch</span><span>BiLSTM</span><span>LST20</span></div>
        <div class="links"><a href="https://github.com/KunakornMart/thai-word-segmentation"><svg class="icon gh" viewBox="0 0 24 24" aria-hidden="true"><use href="#gh"/></svg> View code</a><a href="https://www.kaggle.com/competitions/super-ai-engineer-ss-6-word-segmentation/leaderboard"><svg class="icon link" viewBox="0 0 24 24" aria-hidden="true"><use href="#link"/></svg> Leaderboard</a></div>
       </div>
@@ -2629,8 +3166,8 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
        <span class="tile-tools">Python / OCR / Vision models</span>
       </summary>
       <div class="info">
-       <p>The challenge covered 300 documents. I used a vision model to read the vote counts and converted written Thai numbers into digits.</p>
-       <p>I checked the output against the required 10,053 rows. That check could catch a missing row, though a misread digit could still get through.</p>
+       <p>I used a vision model to read 846 scanned pages from 300 election documents. The same vote count could appear in Thai numerals or spelled out in Thai. I converted both forms to digits before assembling the results.</p>
+       <p>I checked that all 10,053 rows were present. A count of 21 misread as 27 would still pass that check. The challenge also measured how many characters needed correcting, using Levenshtein distance.</p>
        <div class="chips"><span>Python</span><span>OCR</span><span>Vision LLMs</span></div>
        <div class="links"><a href="https://github.com/KunakornMart/AgenticPipelineHackathon_ThaiElectionOCR"><svg class="icon gh" viewBox="0 0 24 24" aria-hidden="true"><use href="#gh"/></svg> View code</a></div>
       </div>
@@ -2647,8 +3184,9 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
        <span class="tile-tools">Python / RAG / Thai NLP</span>
       </summary>
       <div class="info">
-       <p>FahMai was a fictional electronics store in a hackathon. The reference material included Thai product descriptions, branch details and store policies.</p>
-       <p>I built a retrieval pipeline to find the relevant passages for each question. The model used those passages to choose from ten possible answers.</p>
+       <p>FahMai was a fictional electronics store. Some customer questions had no answer in the store’s documents. Others had nothing to do with the store at all.</p>
+       <p>I searched the Thai product pages, branch listings and policies, then gave the model the relevant passages and ten choices. It had to distinguish a missing detail from an unrelated question, even when both left it with little evidence.</p>
+       <p>My submission scored 1.00 on the 100-question challenge.</p>
        <div class="chips"><span>Python</span><span>RAG</span><span>Thai NLP</span></div>
        <div class="links"><a href="https://github.com/KunakornMart/superai-fahmai-rag-challenge"><svg class="icon gh" viewBox="0 0 24 24" aria-hidden="true"><use href="#gh"/></svg> View code</a></div>
       </div>
@@ -2665,8 +3203,18 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
        <span class="tile-tools">WangchanBERTa / CNN / GPT</span>
       </summary>
       <div class="info">
-       <p>We collected political headlines from 12 Thai news outlets. Four people annotated them, leaving 514 sarcastic headlines and 514 non-sarcastic ones in the dataset.</p>
-       <p>I compared CNN, GRU and BiLSTM models with WangchanBERTa and GPT models. On this dataset, a fine-tuned GPT-4o reached an F1 score of 89.17%. The repository includes our labels and experiment notes.</p>
+       <p>Four annotators worked through a calibration set of 100 headlines. Our final dataset drew on 12 Thai news outlets and included 514 sarcastic political headlines and 514 non-sarcastic ones.</p>
+       <p>I tested CNN, GRU and BiLSTM models alongside WangchanBERTa and GPT models. The choice of metric changed which model came out ahead.</p>
+       <table class="scores">
+        <caption>ThaiSarc_V1 · Two models compared</caption>
+        <thead><tr><th scope="col">Model</th><th scope="col">Accuracy</th><th scope="col">F1</th></tr></thead>
+        <tbody>
+         <tr><th scope="row">Wangchan<wbr>BERTa</th><td><strong>86.57%</strong></td><td>87.11%</td></tr>
+         <tr><th scope="row">GPT-4o <small>Fine-tuned</small></th><td>81.11%</td><td><strong>89.17%</strong></td></tr>
+        </tbody>
+       </table>
+       <p>WangchanBERTa got more headlines right overall. The fine-tuned GPT-4o had higher F1 and caught more of the sarcastic headlines, with 98.59% recall.</p>
+       <p>The repository includes the labels and experiment notes so you can inspect the examples behind the scores.</p>
        <div class="chips"><span>WangchanBERTa</span><span>CNN</span><span>BiLSTM</span><span>GPT-4o</span></div>
        <div class="links"><a href="https://github.com/KunakornMart/ThaiSarc_V1"><svg class="icon gh" viewBox="0 0 24 24" aria-hidden="true"><use href="#gh"/></svg> View code</a></div>
       </div>
@@ -2683,8 +3231,8 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
        <span class="tile-tools">LangGraph / Llama / Python</span>
       </summary>
       <div class="info">
-       <p>I used LangGraph to give five agents the same list of stocks. Each looked at a different factor, from price momentum and news to liquidity and risk.</p>
-       <p>I combined their scores to select five stocks each week. The preprint covers the weights, the benchmarks and the limits of a nine-week study.</p>
+       <p>I used LangGraph to coordinate five agents running Llama 3.3 70B through Groq. Each agent scored the same 90 U.S. tech stocks and gave a reason for its score. That let me compare what the momentum agent saw in a price move with the risk agent’s view of the same stock.</p>
+       <p>I weighted the scores to pick five stocks each week. I tracked the portfolio against the Nasdaq-100, the S&amp;P 500 and XLK for nine weeks in 2025. That window was too short to judge long-term performance.</p>
        <div class="chips"><span>Python</span><span>LangGraph</span><span>Llama 3.3</span><span>Groq</span></div>
        <div class="links"><a href="https://github.com/KunakornMart/AgenticAI-Stock-Selection"><svg class="icon gh" viewBox="0 0 24 24" aria-hidden="true"><use href="#gh"/></svg> View code</a><a href="https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6837695"><svg class="icon link" viewBox="0 0 24 24" aria-hidden="true"><use href="#link"/></svg> Read preprint</a><a href="#research"><svg class="icon link" viewBox="0 0 24 24" aria-hidden="true"><use href="#link"/></svg> Study notes</a></div>
       </div>
@@ -2702,8 +3250,9 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
        <span class="tile-tools">Siemens / Node-RED / Power BI</span>
       </summary>
       <div class="info">
-       <p>A battery alarm told us something needed attention. The next question was always which controller to visit.</p>
-       <p>I brought the PLC signals and fault history into one dashboard. Maintenance could check for repeat warnings before heading to the line. The project won first prize at Boon Rawd Excellence in Manufacturing in 2025.</p>
+       <p>When a backup battery warning came in, the maintenance team needed to know which cabinet to visit. Just as useful was knowing whether the same controller had raised the alarm before.</p>
+       <p>I used Node-RED to collect signals from Siemens controllers across the production lines. I set up automatic alerts and put the live status alongside the fault history in a dashboard.</p>
+       <p>The project won first prize at Boon Rawd Excellence in Manufacturing in 2025.</p>
        <div class="chips"><span>Siemens S7-1500</span><span>Node-RED</span><span>Power BI</span></div>
        <div class="links project-photos"><a data-picture href="node-red.jpg"><img loading="lazy" decoding="async" width="100" height="68" src="node-red.jpg" alt=""><span>Dashboard photo</span><svg class="icon expand" viewBox="0 0 24 24" aria-hidden="true"><use href="#expand"/></svg></a></div>
       </div>
@@ -2720,8 +3269,8 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
        <span class="tile-tools">n8n / Language models</span>
       </summary>
       <div class="info">
-       <p>I built an n8n workflow to sort employee suggestions by topic. Department names alone could be misleading when a note mentioned several teams.</p>
-       <p>I combined keyword rules with a language model that read the full suggestion before the workflow routed it.</p>
+       <p>An employee might mention the maintenance team in a note about changing a production procedure. Routing it by the first department name could send it to the wrong people.</p>
+       <p>I combined keyword rules with a prompt that asked a language model to classify the full suggestion by topic. I deployed the n8n workflow in Docker on Ubuntu Server to cut down on manual sorting.</p>
        <div class="chips"><span>n8n</span><span>Text classification</span><span>LLMs</span></div>
       </div>
     </details>
@@ -2737,8 +3286,8 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
        <span class="tile-tools">Python / Pandas / Time series</span>
       </summary>
       <div class="info">
-       <p>The production team needed an estimate of upcoming CO₂ demand. I built a time series forecast from past production and consumption records.</p>
-       <p>Once the actual readings came in, we could see when consumption moved away from the forecast and which periods were worth a closer look.</p>
+       <p>I paired the brewery’s production history with its CO₂ consumption records in Pandas. I used that time series to estimate how much gas the production team would need.</p>
+       <p>Once we had the actual readings, we could go back to the periods where demand differed most from the forecast. A gap gave us a starting point for checking what was running on the line at the time.</p>
        <div class="chips"><span>Python</span><span>Pandas</span><span>Time series</span></div>
       </div>
     </details>
@@ -2754,8 +3303,8 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
        <span class="tile-tools">Grafana / Power BI / PLC</span>
       </summary>
       <div class="info">
-       <p>The production lines logged readings separately from the cost records. I brought the two sources together in Grafana and Power BI.</p>
-       <p>When a cost figure stood out, the team could look up how much the line produced and how much CO₂ it used during that period.</p>
+       <p>When CO₂ costs went up, the first question was how much the line had produced. The answer was in the controller data, separate from the cost records.</p>
+       <p>I matched the PLC readings to the financial records by period. In Grafana and Power BI, staff could compare output, gas use and cost side by side without rebuilding the report by hand.</p>
        <div class="chips"><span>Power BI</span><span>Grafana</span><span>PLC data</span></div>
       </div>
     </details>
@@ -2771,8 +3320,9 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
        <span class="tile-tools">Kafka / ksqlDB / Apache Pinot</span>
       </summary>
       <div class="info">
-       <p>I wanted to see how a stream of events changed when I narrowed the view to one region or demographic group.</p>
-       <p>Kafka carried the incoming events. I used ksqlDB to join the streams and group events into time windows. Streamlit queried Apache Pinot for the filtered results.</p>
+       <p>A page view alone couldn’t tell me which region a visitor came from. I joined page views with user demographics and a regional lookup table in ksqlDB as the events arrived through Kafka.</p>
+       <p>I used Apache Pinot to serve queries from Streamlit. You could filter by region or gender and watch the five-minute trend change, or check how long visits lasted.</p>
+       <p>I ran the stack on Amazon EC2 using Docker Compose.</p>
        <div class="chips"><span>Kafka</span><span>ksqlDB</span><span>Apache Pinot</span><span>Streamlit</span></div>
        <div class="links"><a href="https://github.com/KunakornMart/realtime-streaming-analytics-platform"><svg class="icon gh" viewBox="0 0 24 24" aria-hidden="true"><use href="#gh"/></svg> View code</a></div>
       </div>
@@ -2789,8 +3339,8 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
        <span class="tile-tools">Prophet / Airflow / EC2</span>
       </summary>
       <div class="info">
-       <p>I compared linear regression, Prophet, XGBoost, random forests and an LSTM on historical prices.</p>
-       <p>I scheduled Prophet to run every five minutes with Airflow on EC2. As prices came in, the pipeline compared them with the predictions and summarized the errors by hour.</p>
+       <p>I compared linear regression, Prophet, XGBoost, random forests and an LSTM on Binance price history. Prophet had the lowest mean absolute percentage error in that comparison, so I used it for the scheduled forecasts.</p>
+       <p>Airflow ran the pipeline on EC2 every five minutes. As new prices arrived, I matched them to earlier predictions and tracked the error by hour. That made it easier to see when the forecasts started falling behind a price move.</p>
        <div class="chips"><span>Python</span><span>Airflow</span><span>Amazon EC2</span><span>Prophet</span></div>
        <div class="links"><a href="https://github.com/KunakornMart/bitcoin-price-forecasting-pipeline"><svg class="icon gh" viewBox="0 0 24 24" aria-hidden="true"><use href="#gh"/></svg> View code</a></div>
       </div>
@@ -2807,8 +3357,9 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
        <span class="tile-tools">ResNet50 / VGG16 / EfficientNet</span>
       </summary>
       <div class="info">
-       <p>For a transfer learning project at NIDA, I collected 60 photos of each of seven Thai prime ministers.</p>
-       <p>I trained VGG16, ResNet50 and EfficientNetV2B0 on that collection. Alongside accuracy and F1 scores, I recorded how long each model took to train.</p>
+       <p>I collected 60 photos each of seven Thai prime ministers. I kept the classes balanced across three sets, with 280 images for training, 70 for validation and 70 for testing.</p>
+       <p>I trained VGG16, ResNet50 and EfficientNetV2B0 under the same conditions. EfficientNetV2B0 had the highest accuracy and F1 score and trained fastest in this experiment.</p>
+       <p>I used Grad-CAM heatmaps to see which parts of the photos influenced each model’s predictions.</p>
        <div class="chips"><span>VGG16</span><span>ResNet50</span><span>EfficientNetV2B0</span></div>
        <div class="links"><a href="https://github.com/KunakornMart/thai-prime-ministers-face-classification"><svg class="icon gh" viewBox="0 0 24 24" aria-hidden="true"><use href="#gh"/></svg> View code</a></div>
       </div>
@@ -2825,8 +3376,8 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
        <span class="tile-tools">PLC / HMI / Water treatment</span>
       </summary>
       <div class="info">
-       <p>Our team built an ozone dosing system in-house for the brewery’s water treatment area.</p>
-       <p>I wrote the PLC logic and built the interface operators used to control the equipment. We completed the installation in two weeks.</p>
+       <p>Our brewery team built the ozone dosing controls for water treatment in-house. I programmed the PLC that ran the equipment and designed the controls on the operator panel.</p>
+       <p>We completed the installation in two weeks and estimated that doing the work ourselves saved about THB 350,000 in one-time implementation costs.</p>
        <div class="chips"><span>PLC</span><span>HMI</span><span>Water treatment</span></div>
       </div>
     </details>
@@ -2843,8 +3394,8 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
        <span class="tile-tools">NB-IoT / MQTT / Grafana</span>
       </summary>
       <div class="info">
-       <p>I connected a field sensor to Grafana so operators could look back at the readings leading up to an alert.</p>
-       <p>The team also received a daily report. We estimated annual savings of about THB 600,000. The project received a Golden Award at the 2023 Thailand Quality Prize.</p>
+       <p>I built a monitoring system to help the brewery track when it was burning off biogas. When an alert came in, operators could trace the readings back through the shift in Grafana. I also set up a daily report for the team.</p>
+       <p>We estimated annual savings of about THB 600,000. The project received a Golden Award at the 2023 Thailand Quality Prize.</p>
        <div class="example signal-demo">
         <span class="micro">Follow a reading</span>
         <div class="signal-path" role="group" aria-label="Stages of a sensor reading">
@@ -2875,44 +3426,88 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
        <span class="tile-tools">RFID / Web applications</span>
       </summary>
       <div class="info">
-       <p>I built two web apps for COVID-19 testing at the factory. At check-in, employees tapped their RFID cards. The first app looked up their details and printed a form for the queue.</p>
-       <p>When results came in, employees could look them up privately in the second app.</p>
+       <p>I built two web apps for COVID-19 testing at the factory. We still needed a printed form for the queue, but employees already had RFID cards. One tap let the check-in app look up their details and print the form without anyone retyping them.</p>
+       <p>Later, employees could check their own rapid antigen test results privately in the second app.</p>
        <div class="chips"><span>RFID</span><span>Web applications</span><span>Databases</span></div>
        <div class="links project-photos"><a data-picture href="web_apps.jpg"><img loading="lazy" decoding="async" width="100" height="68" src="web_apps.jpg" alt=""><span>Check-in app</span><svg class="icon expand" viewBox="0 0 24 24" aria-hidden="true"><use href="#expand"/></svg></a><a data-picture href="check_apps.jpg"><img loading="lazy" decoding="async" width="100" height="68" src="check_apps.jpg" alt=""><span>Results app</span><svg class="icon expand" viewBox="0 0 24 24" aria-hidden="true"><use href="#expand"/></svg></a></div>
       </div>
     </details>
    </div>
+   <div class="reel-nav" hidden>
+    <button class="icon-button" type="button" aria-label="Previous card"><svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></button>
+    <div class="reel-scrub">
+     <span id="reel-step"></span>
+     <input id="reel-range" type="range" min="1" max="18" value="1" aria-label="Choose a project">
+     <span id="reel-total"></span>
+    </div>
+    <button class="icon-button" type="button" aria-label="Next card"><svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></button>
+    <span class="sr-only" role="status" id="reel-announcement"></span>
+   </div>
    <div id="empty" hidden><p>No projects match these filters.</p><button class="text-link" id="reset">Clear filters</button></div>
    <div class="gallery-end"><a href="#archive" class="text-link js-only" id="back-filters"><svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg> Back to filters</a><a class="text-link" href="#certs">View credentials <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a></div>
   </div>
  </section>
-<section class="wrap block split" id="field">
-  <div>
-   <h2 id="about">How I work</h2><div class="about-photo" data-art="portrait" hidden></div>
-   <button type="button" class="miniature js-only" data-art="stack" data-see="stack" aria-label="Explore the 3D platform illustration"><svg class="icon expand" viewBox="0 0 24 24" aria-hidden="true"><use href="#expand"/></svg></button>
+<section class="wrap block split" id="field" aria-labelledby="about">
+ <div>
+  <h2 id="about">How I work</h2>
+  <button type="button" class="miniature js-only" data-art="stack" data-see="stack" aria-label="Explore 3D scene, Web apps and servers" aria-haspopup="dialog">
+   <svg class="field-board" viewBox="0 0 400 288" preserveAspectRatio="none" fill="none" aria-hidden="true">
+    <g id="field-traces" stroke="currentColor" stroke-linecap="round">
+     <path opacity=".24" d="M4 113h13l30-30h43M0 105h15l30-30h31M10 182h21l23 23h67M17 198h17l21 21h38l17 17h45"/>
+     <path id="field-bus" pathLength="100" d="M12 128h15l34-34h51M12 169h25l26 26h51" opacity=".47"/>
+     <path d="M7 58h8m-4-4v8M54 252h8m-4-4v8" stroke="var(--gold)" opacity=".8"/>
+     <g fill="currentColor" stroke="none"><circle cx="12" cy="128" r="2.4"/><circle cx="12" cy="169" r="2.4"/><circle cx="76" cy="75" r="1.6"/><circle cx="10" cy="182" r="1.6"/><circle cx="17" cy="198" r="1.6"/></g>
+    </g>
+    <use href="#field-traces" transform="rotate(180 200 144)"/>
+    <g stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="4 46">
+     <use href="#field-bus" class="field-packet"/>
+     <use href="#field-bus" class="field-packet" transform="rotate(180 200 144)"/>
+    </g>
+   </svg>
+   <span class="field-expand"><svg class="icon expand" viewBox="0 0 24 24" aria-hidden="true"><use href="#expand"/></svg></span>
+   <span class="field-flow" aria-hidden="true"><span>React</span><i></i><span>FastAPI</span><i></i><span>Postgres</span></span>
+  </button>
+  <div class="about-photo" data-art="portrait" hidden></div>
+ </div>
+ <article>
+  <div class="date">Forward-deployed engineering (FDE)</div>
+  <h3>What would you check next?</h3>
+  <p>When someone tells me a payment is missing, I ask to see the two reports they’re looking at. An order at 23:58 and a transfer at 00:02 can land in different files.</p>
+  <p>I keep examples like that for testing. If we flag a payment, the person reviewing it should be able to see both records side by side.</p>
+  <div class="notes">
+   <details open data-short="Web" data-path="React|FastAPI|Postgres">
+    <summary><svg class="icon server" viewBox="0 0 24 24" aria-hidden="true"><use href="#server"/></svg> Web apps and servers</summary>
+    <p>I build internal apps with React, FastAPI and PostgreSQL. I run them in Docker on Linux and work with IT on network access. A reverse proxy sends each request to the right app.</p>
+    <a class="text-link" href="#p-sales-reports">Daily sales workflow <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a>
+   </details>
+   <details data-short="AI" data-path="Manual|Search|Answer">
+    <summary><svg class="icon chip" viewBox="0 0 24 24" aria-hidden="true"><use href="#chip"/></svg> AI agents and retrieval</summary>
+    <p>At the brewery, I used OCR to read Braumat manuals and I/O lists. I indexed the text so engineers could ask a question and find the relevant passage. I used the same approach for Thai customer support in the FahMai challenge.</p>
+    <a class="text-link" href="#p-fahmai">FahMai project <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a>
+   </details>
+   <details data-short="IoT" data-path="Sensor|MQTT|Grafana">
+    <summary><svg class="icon iot" viewBox="0 0 24 24" aria-hidden="true"><use href="#iot"/></svg> Industrial IoT</summary>
+    <p>For the flare gas project, I sent sensor readings over MQTT to Node-RED and stored them in InfluxDB. When an alert came in, operators could pull up the trend in Grafana and see what led up to it.</p>
+    <a class="text-link" href="#p-flare">Flare gas project <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a>
+   </details>
+   <details data-short="CCTV" data-path="Camera|Event|Review">
+    <summary><svg class="icon camera" viewBox="0 0 24 24" aria-hidden="true"><use href="#camera"/></svg> CCTV pilot <span class="note-state">Planning</span></summary>
+    <p>I’m planning a small CCTV test for M-Vision. How reliably can a camera pick up someone entering a restricted area? I want to try different angles and lighting, then review missed events and false alarms with the team.</p>
+   </details>
   </div>
-  <article>
-   <div class="date">Forward-deployed engineering (FDE)</div>
-   <h3>What would you check next?</h3>
-   <p>When someone tells me a payment is missing, I ask them to show me the two reports they’re looking at. An order placed just before midnight and a transfer four minutes later can turn up in different files.</p>
-   <p>I keep cases like that for testing. If the tool flags an order, I want the person reviewing it to see the same records we used to make the match.</p>
-
-   <div class="notes">
-    <details open><summary><svg class="icon server" viewBox="0 0 24 24" aria-hidden="true"><use href="#server"/></svg> Web apps and servers</summary><p>I build internal web apps with React, FastAPI and PostgreSQL. I run services in Docker on Linux and configure reverse proxies to route requests to the right app. I also work with IT on network access between services.</p><a class="text-link" href="#p-sales-reports">Daily sales workflow</a></details>
-    <details><summary><svg class="icon chip" viewBox="0 0 24 24" aria-hidden="true"><use href="#chip"/></svg> AI agents and retrieval</summary><p>At the brewery, engineers needed to look up details in Braumat manuals and I/O lists. I used OCR to read the documents, then indexed the text so a question could bring up the relevant section. I used the same idea for Thai customer support in the FahMai challenge.</p><a class="text-link" href="#p-fahmai">FahMai project</a></details>
-    <details><summary><svg class="icon iot" viewBox="0 0 24 24" aria-hidden="true"><use href="#iot"/></svg> Industrial IoT</summary><p>On the flare gas project, a reading travelled from a field sensor through MQTT and Node-RED into InfluxDB. Operators could open Grafana and check what happened before an alert.</p><a class="text-link" href="#p-flare">Flare gas project</a></details>
-    <details><summary><svg class="icon camera" viewBox="0 0 24 24" aria-hidden="true"><use href="#camera"/></svg> CCTV pilot <span class="note-state">Planning</span></summary><p>I’m planning a small CCTV test for M-Vision. Can a camera reliably pick up someone entering a restricted area? I want to compare camera angles and lighting, then review missed events and false alarms with the team.</p></details>
-   </div>
-  </article>
- </section>
+ </article>
+</section>
 
 <section class="wrap block" id="certifications" aria-labelledby="ed-courses">
  <h2 id="ed-courses">Certifications &amp; courses</h2>
  <div id="certs">
-  <a class="credential newest" href="assets/credentials/datacamp.pdf" data-image="assets/credentials/datacamp.png">
-   <img alt="" loading="lazy" decoding="async" class="badge" src="assets/credentials/datacamp-badge.png" width="196" height="240">
-   <span><small>DataCamp · 16 Oct 2026</small><b>AI Engineer for Developers Associate</b><span class="see-proof">View certificate <svg class="icon expand" viewBox="0 0 24 24" aria-hidden="true"><use href="#expand"/></svg></span></span>
-   <img class="proof-preview" src="assets/credentials/datacamp.png" alt="" loading="lazy" decoding="async" width="1720" height="988">
+  <a class="credential" href="assets/credentials/datacamp.pdf" data-image="assets/credentials/datacamp.png" data-badge="assets/credentials/datacamp-badge.png">
+   <span class="proof-thumb proof-pair">
+    <img src="assets/credentials/datacamp.png" alt="" loading="lazy" decoding="async" width="1720" height="988">
+    <img class="badge" src="assets/credentials/datacamp-badge.png" alt="" loading="lazy" decoding="async" width="196" height="240">
+   </span>
+   <span>AI Engineer for Developers Associate<small>DataCamp · 16 Oct 2026</small></span>
+   <svg class="icon expand" viewBox="0 0 24 24" aria-hidden="true"><use href="#expand"/></svg>
   </a>
   <a class="credential" href="HWENDCAIDA378878.png" data-image="HWENDCAIDA378878.png">
    <span class="proof-thumb"><img loading="lazy" decoding="async" alt="" src="HWENDCAIDA378878.png"></span>
@@ -3069,8 +3664,12 @@ if (!location.hash && !document.documentElement.classList.contains('still') && !
   </div>
  </div>
  <div id="proof-view" tabindex="0" role="region" aria-label="Document preview"></div>
+ <div id="proof-options" role="group" aria-label="Choose a view" hidden>
+  <button type="button" aria-controls="proof-view"></button>
+  <button type="button" aria-controls="proof-view"></button>
+ </div>
  <div id="proof-details" aria-live="polite">
-  <h2 id="proof-title"></h2><p id="proof-org"></p>
+  <h2 id="proof-title"></h2><p id="proof-thai" lang="th" hidden>รางวัลเรียนดี ประจำปีการศึกษา ๒๕๖๗</p><p id="proof-org"></p>
  </div>
  <div class="row proof-tools">
   <a class="lab-link" id="proof-action"></a>
@@ -3402,7 +4001,7 @@ function filterProjects() {
     const matches = phraseExists ? terms[i].includes(phrase) : words.every(word => terms[i].includes(word));
     entry.hidden = !(group && matches);
     if (!entry.hidden) {
-      if (count < 6 && entry.animate && !root.classList.contains('still') && !matchMedia('(prefers-reduced-motion: reduce)').matches &&
+      if (archive.dataset.layout!=='reel' && count < 6 && entry.animate && !root.classList.contains('still') && !matchMedia('(prefers-reduced-motion: reduce)').matches &&
           (search===document.activeElement || filters.includes(document.activeElement))) {
         entry.animate([{opacity:.5,transform:'translateY(6px)'},{opacity:1,transform:'none'}], {duration:230,delay:Math.min(count,6)*28,fill:'backwards'});
       }
@@ -3488,6 +4087,8 @@ addEventListener('popstate',event=>{
   root.classList.add('direct-jump');
   requestAnimationFrame(()=>{
     if(location.href===view.url && view.trigger.getClientRects().length){
+      // Fragment navigation can refocus the page after popstate, especially #top.
+      if(document.activeElement===document.body&&!$('dialog[open]'))view.trigger.focus({preventScroll:true});
       const top=Math.min(view.top,innerHeight*.75);
       window.scrollBy({top:view.trigger.getBoundingClientRect().top-top,behavior:'instant'});
     }
@@ -3586,6 +4187,16 @@ followFragment();
 
 // These short examples use fixed, illustrative inputs. No requests leave the page.
 info.addEventListener('click', event => {
+  const example=event.target.closest('.sample-picks button');
+  if(example){
+    const route=example.closest('.route-sample');
+    const cases=$$('.sample-case',route);
+    $$('button',route).forEach((button,i)=>{
+      button.setAttribute('aria-pressed',String(button===example));
+      cases[i].hidden=button!==example;
+    });
+    return;
+  }
   const button = event.target.closest('[data-demo] button');
   if (!button) return;
   const box = button.closest('[data-demo]');
@@ -3607,7 +4218,12 @@ info.addEventListener('click', event => {
         marker.textContent = '|';
         phrase.append(marker);
       }
-      phrase.append(word);
+      if(active){
+        const token=document.createElement('b');
+        token.textContent=word;
+        token.style.setProperty('--i',index);
+        phrase.append(token);
+      }else phrase.append(word);
     });
     button.textContent = active ? 'Hide word boundaries' : 'Show word boundaries';
   }
@@ -3852,14 +4468,18 @@ function startStudio() {
   const home=visual.parentElement, spacer=document.createElement('div');
   spacer.setAttribute('aria-hidden','true');
   let trigger;
-  function expand(from) {
+  function expand(from,restored) {
+    if(viewer.open)return;
     trigger=from;
+    const scene=restored?.scene || from.dataset.see || key;
+    rememberView(from);
+    if(!restored)history.pushState({sheet:viewer.id,scene,field:from!==openView},'',location.href);
     marked=0;
     spacer.style.height=visual.getBoundingClientRect().height+'px';
     visual.replaceWith(spacer);
     $('#stage-slot').append(visual);
     viewer.showModal();
-    if(from.dataset.see)choose(from.dataset.see);
+    if(scene!==key && sequence.includes(scene))choose(scene);
     viewer.scrollTop=0;
   }
   function leaveScene(refocus=true) {
@@ -3868,25 +4488,51 @@ function startStudio() {
     if(home.contains(spacer)) spacer.replaceWith(visual);
     if(refocus)trigger?.focus({preventScroll:true});
   }
+  function closeViewer(){
+    if(!viewer.open)return;
+    leaveScene();
+    if(history.state?.sheet===viewer.id)history.back();
+  }
+  function restoreViewer(state){
+    if(state?.sheet===viewer.id)expand((state.field && $('.miniature')) || openView,state);
+    else leaveScene();
+  }
   [openView,...$$('[data-see]')].forEach(btn=>btn.addEventListener('click',()=>expand(btn)));
-  $('#exit-view').addEventListener('click',()=>leaveScene());
-  viewer.addEventListener('cancel',e=>{e.preventDefault();leaveScene();});
+  $('#exit-view').addEventListener('click',closeViewer);
+  viewer.addEventListener('cancel',e=>{e.preventDefault();closeViewer();});
   viewer.addEventListener('click',e=>{
     if(e.target!==viewer)return;
     const b=viewer.getBoundingClientRect();
-    if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)leaveScene();
+    if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeViewer();
   });
-  window.addEventListener('hashchange',()=>leaveScene(false));
+  window.addEventListener('popstate',e=>restoreViewer(e.state));
+  // Replace the viewer entry with its destination. Back then returns directly
+  // to the original button and scroll position, even from a field illustration.
   related.addEventListener('click',e=>{
     if(e.altKey||e.metaKey||e.ctrlKey||e.shiftKey)return;
     const target=related.hash.slice(1);
+    let destination=document.getElementById(target);
+    if(!destination)return;
+    e.preventDefault();
     leaveScene(false);
-    if(target==='field'){
-      const note=$$('.notes details')[key==='vision'?3:0];
-      note.open=true;
-      if(key==='vision'){e.preventDefault();history.pushState(null,'','#field');note.scrollIntoView({block:'center'});}
+    if(byID.has(target)){
+      history.replaceState({project:target},'',related.hash);
+      projectTrigger=trigger;
+      displayProject(byID.get(target));
+      return;
     }
-    if(byID.has(target)){ e.preventDefault();visitProject(byID.get(target)); }
+    returnView=null;
+    history.replaceState(null,'',related.hash);
+    if(target==='field'){
+      const notes=$$('.notes details'), note=notes[key==='vision'?3:0];
+      for(const item of notes)item.open=item===note;
+      if(key==='vision'){
+        destination=note;
+        const tab=$('.field-choices button:last-child');
+        (tab?.offsetWidth ? tab : $('summary',note)).focus({preventScroll:true});
+      }
+    }
+    destination.scrollIntoView({behavior:'instant',block:key==='vision'?'center':'start'});
   });
 
   const assets = $('#clips');
@@ -3908,7 +4554,8 @@ function startStudio() {
   });
   const loading = new Map();
   let key = 'core', serial=0, clip=null, pointer=null, frameIndex=0;
-  let onScreen = !('IntersectionObserver' in window), playing = !motionOff()&&!slow, started=false, direction=1, raf=0, lastTime=0;
+  let wanted=!slow, playing=wanted&&!motionOff();
+  let onScreen = !('IntersectionObserver' in window), started=false, direction=1, raf=0, lastTime=0;
   let desired=0, failure=false, frameToken=0;
   const frames = new Map();
   function payload(name) {
@@ -3938,7 +4585,7 @@ function startStudio() {
   // Rotation has its own switch so a reader can keep one model moving.
   const tour=$('#tour'), arc=$('#arc-time');
   const sequence=choices.map(b=>b.dataset.scene);
-  let cycling=!slow&&!motionOff(), elapsed=0, marked=0, pointing=false, pendingNext=false, arcTime=0;
+  let cycling=!slow, elapsed=0, marked=0, pointing=false, pendingNext=false, arcTime=0;
   const periodFor=name=>name==='agents'?8400:6400;
   const tourState=()=>{
     const active=cycling && playing && !failure;
@@ -3961,7 +4608,7 @@ function startStudio() {
   tour.addEventListener('click',()=>{
     cycling=!(cycling && playing);
     resetTime();
-    if(cycling && (!playing || failure))togglePlay();
+    if(cycling && (!playing || failure))togglePlay(true);
     tourState();
   });
   visual.addEventListener('focusin',e=>{
@@ -4222,7 +4869,7 @@ function startStudio() {
     if(!transitions.length)finishBlend();
     poster=null;
     clearSeek();
-    stopLoop(); failure=true; playing=false; clip=null;
+    stopLoop(); failure=true; wanted=playing=false; clip=null;
     wrap.hidden=true; model.hidden=false;
     studio.classList.remove('waiting','motion-ready');
     for (const prop of ['role','tabindex','aria-label','aria-valuemin','aria-valuemax','aria-valuenow']) studio.removeAttribute(prop);
@@ -4279,8 +4926,22 @@ function startStudio() {
     if (!playing || !visible() || !clip || pointer) { stopLoop(); return; }
     if (!raf) raf=requestAnimationFrame(tick);
   }
+  // A selected poster appears straight away. Let rapid taps settle before
+  // requesting a frame sequence and skip it entirely on paused or hidden views.
+  let prepareTimer=0;
+  const needsClip=()=>visible() && (playing || key==='agents');
+  function cancelPrepare(){
+    clearTimeout(prepareTimer);
+    prepareTimer=0;
+  }
+  function requestClip(){
+    if(!needsClip()){cancelPrepare();return;}
+    if(started || prepareTimer)return;
+    if(key==='agents' || loading.has(key) || (serial===1 && (!location.hash||location.hash==='#top')))prepare();
+    else prepareTimer=setTimeout(()=>{prepareTimer=0;prepare()},135);
+  }
   async function prepare() {
-    if (started || !visible() || !ctx) return;
+    if (started || !needsClip() || !ctx) return;
     started=true;
     const own=serial;
     studio.classList.add('waiting');
@@ -4289,6 +4950,11 @@ function startStudio() {
         payload(key), ['arm','core','agents'].includes(key) ? null : getPoster()
       ]);
       if (own!==serial) return;
+      if(!needsClip()){
+        started=false;
+        studio.classList.remove('waiting');
+        return;
+      }
       poster=null;
       clip=data;
       canvas.width=background?.naturalWidth || data.rect[2];
@@ -4308,6 +4974,7 @@ function startStudio() {
     }
   }
   function choose(name) {
+    cancelPrepare();
     holdScene(name);
     clearSeek();
     stopLoop();
@@ -4315,6 +4982,9 @@ function startStudio() {
     const own=++serial;
     frameToken++; frames.clear(); clip=poster=null;
     desired=frameIndex=0; direction=1; started=failure=false; key=name;
+    if(viewer.open && history.state?.sheet===viewer.id && history.state.scene!==key){
+      history.replaceState({...history.state,scene:key},'',location.href);
+    }
     updateStory(name);
     $('.stage-label').textContent=choices.find(item=>item.dataset.scene===name).textContent.trim();
     studio.dataset.scene=name;
@@ -4330,25 +5000,26 @@ function startStudio() {
       ()=>{if(own===serial && !transitions.length)finishBlend();}
     );
     controls();
-    if (playing || name==='agents' || (!motionOff()&&!slow)) prepare();
+    requestClip();
   }
   choices.forEach(button => button.addEventListener('click',() => {
     manual();
     if (button.dataset.scene===key && !failure) return;
     choose(button.dataset.scene);
   }));
-  function togglePlay() {
+  function togglePlay(fromTour=false) {
     clearSeek();
-    playing=!playing;
+    if(!playing && motionOff() && !fromTour)manual();
+    wanted=playing=!playing;
     if (failure) { choose(key);return; }
-    if (!started && playing) prepare();
+    requestClip();
     sync();
   }
   // A paused first view can still be played on demand.
-  studio.addEventListener('click',()=>{if(!started && !playing) togglePlay();});
-  toggleMotion.addEventListener('click',togglePlay);
+  studio.addEventListener('click',()=>{if(!clip && !playing) togglePlay();});
+  toggleMotion.addEventListener('click',()=>togglePlay());
   studio.addEventListener('keydown', event => {
-    if (!clip) return;
+    if (!clip || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key===' ' || event.key==='Enter') { event.preventDefault(); togglePlay(); return; }
     const n=clip.frames.length-1;
     const actions={Home:0,End:n,ArrowLeft:desired-2,ArrowRight:desired+2,ArrowDown:desired-2,ArrowUp:desired+2};
@@ -4356,7 +5027,7 @@ function startStudio() {
     event.preventDefault();
     clearSeek();
     manual();
-    playing=false; sync();
+    wanted=playing=false; sync();
     const index=Math.min(n,Math.max(0,actions[event.key]));
     showPosition(index);
     draw(index);
@@ -4383,7 +5054,7 @@ function startStudio() {
       }
       if(Math.abs(distance)<4)return;
       manual();
-      pointer.moved=true; playing=false; controls(); studio.classList.add('dragging');
+      pointer.moved=true; wanted=playing=false; controls(); studio.classList.add('dragging');
     }
     const n=clip.frames.length-1;
     requested=Math.max(0,Math.min(n,Math.round(pointer.start+distance*1.8*n/pointer.width)));
@@ -4405,7 +5076,7 @@ function startStudio() {
   function visibilityChanged() {
     if (!visible() || motionOff()) {finishBlend();clearSeek();}
     if (!visible()) frames.clear();
-    else if (!started && (playing || key==='agents')) prepare();
+    requestClip();
     sync();
   }
   document.addEventListener('visibilitychange',visibilityChanged);
@@ -4416,18 +5087,16 @@ function startStudio() {
       visibilityChanged();
     },{threshold:[0,.18]}).observe(studio);
   }
-  gentle.addEventListener('change',event => {
-    playing=!motionOff()&&!slow;
-    if(playing)cycling=true;
+  function motionChanged(){
+    // Global pause leaves both a manually pinned scene and local Pause intact.
+    playing=wanted&&!motionOff();
     visibilityChanged();
-  });
-  window.addEventListener('mart-toggle',()=>{
-    playing=!motionOff()&&!slow;
-    if(playing)cycling=true;
-    visibilityChanged();
-  });
+  }
+  gentle.addEventListener('change',motionChanged);
+  window.addEventListener('mart-toggle',motionChanged);
   dock.hidden=false;
   choose('core');
+  if(history.state?.sheet===viewer.id)restoreViewer(history.state);
 }
 // The diagram is a second control for the research notes, with one shared selection.
 ;(() => {
@@ -4676,7 +5345,7 @@ studySheet.addEventListener('click',e=>{
     trigger:a,
     name:($('b',a)?.textContent||$(':scope > span:nth-child(2)',a).firstChild.textContent).trim(),
     issuer:$('small',a).textContent,
-    path:a.dataset.image, original:a.getAttribute('href')
+    path:a.dataset.image, badge:a.dataset.badge, original:a.getAttribute('href')
   }));
   const notes=[
     '','','The theory exam covers the foundations of artificial intelligence.',
@@ -4684,7 +5353,26 @@ studySheet.addEventListener('click',e=>{
     'Our pipeline extracted handwritten vote counts from Thai election forms and prepared the results for review.',
     '','','','','Master of Python Bootcamp · Issued 15 September 2023. Certificate ID EyTwu3YVnGDu.'
   ];
-  let current=0;
+  const options=$('#proof-options'),choices=$$('button',options);
+  const nida=$$('.award-pair a').map((a,i)=>({
+    trigger:a, name:'Good Academic Performance Award', issuer:a.dataset.caption,
+    path:a.getAttribute('href'), original:a.getAttribute('href'), kind:i?'Certificate':'Ceremony'
+  }));
+  let current=0, pair=[], active=0;
+  function choose(i){
+    active=i;
+    choices.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));
+    render(pair[i],current);
+  }
+  function show(item,index,variant=0){
+    current=index;
+    pair=item.badge?[{...item,kind:'Certificate'}, {...item,kind:'Badge',original:item.badge,path:item.badge}]
+      :nida.includes(item)?nida:[item];
+    options.hidden=pair.length<2;
+    if(!options.hidden)choices.forEach((b,i)=>b.textContent=pair[i].kind);
+    choose(variant);
+  }
+  choices.forEach((b,i)=>b.addEventListener('click',()=>{if(i!==active)choose(i)}));
   function fit(){
     zoom.setAttribute('aria-pressed','false');
     zoom.setAttribute('aria-label','Zoom image');
@@ -4705,12 +5393,12 @@ studySheet.addEventListener('click',e=>{
     const r=e.target.getBoundingClientRect();
     magnify((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height);
   });
-  function show(item,index){
-    current=index;
+  function render(item,index){
     const cert=index>=0, differentSite=item.original.startsWith('https://');
-    const badge=/google\.png|analyst\.png/.test(item.path);
-    $('#proof-kind').textContent=cert?((badge?'Badge':item.path?'Certificate':'Credential')+'  ·  '+String(index+1).padStart(2,'0')+' / '+catalogue.length):'Photo';
+    const badge=item.kind==='Badge'||/google\.png|analyst\.png/.test(item.path);
+    $('#proof-kind').textContent=cert?((badge?'Badge':item.path?'Certificate':'Credential')+'  ·  '+String(index+1).padStart(2,'0')+' / '+catalogue.length):(item.kind||'Photo');
     heading.textContent=item.name;
+    $('#proof-thai').hidden=pair!==nida;
     $('#proof-org').textContent=item.issuer;
     pager.hidden=!cert;
     action.href=item.original;
@@ -4738,7 +5426,8 @@ studySheet.addEventListener('click',e=>{
       desc.append(who,detail);pane.replaceChildren(desc);
     }
     if(item.path){
-      const img=new Image();img.alt=item.name;img.decoding='async';
+      const img=new Image();
+      img.alt=item.kind==='Ceremony'?'Kunakorn Pruksakorn receiving the NIDA award':item.name+(item.kind?' · '+item.kind:'');img.decoding='async';
       pane.setAttribute('aria-busy','true');
       img.addEventListener('load',()=>{
         if(img.parentNode!==pane)return;
@@ -4757,25 +5446,28 @@ studySheet.addEventListener('click',e=>{
     item.trigger.setAttribute('aria-haspopup','dialog');
     item.trigger.addEventListener('click',e=>{
       if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return;
-      e.preventDefault();show(item,i);
+      e.preventDefault();show(item,i,e.target.closest('.badge')?1:0);
     });
   });
   function move(step){
+    if(current<0){if(pair.length===2)choose(1-active);return}
     const idx=(current+step+catalogue.length)%catalogue.length;
     show(catalogue[idx],idx);
   }
   $$('button',pager).forEach((b,i)=>b.addEventListener('click',()=>move(i?1:-1)));
   evidence.addEventListener('keydown',e=>{
-    if(current<0||pane.classList.contains('enlarged'))return;
+    if((current<0&&pair.length<2)||pane.classList.contains('enlarged')||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
     if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowLeft'?-1:1)}
   });
-  swipeAcross(pane,move,()=>!pane.classList.contains('enlarged')&&current>=0);
+  swipeAcross(pane,move,()=>!pane.classList.contains('enlarged')&&(current>=0||pair.length===2));
   document.addEventListener('click',e=>{
     const a=e.target.closest('[data-picture]');
     if(!a||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return;
     e.preventDefault();
+    const position=nida.findIndex(item=>item.trigger===a);
+    if(position>=0){show(nida[position],-1,position);return}
     const path=a.getAttribute('href');
-    show({name:a.textContent.trim(),trigger:a,path,original:path,issuer:path==='tqp_award.jpg'?'Thailand Quality Prize · 2023':$('#project-name').textContent},-1);
+    show({name:a.textContent.trim(),trigger:a,path,original:path,issuer:a.dataset.caption||(path==='tqp_award.jpg'?'Thailand Quality Prize · 2023':$('#project-name').textContent)},-1);
   });
 })();
 // Interactive illustrations. The lab controls are illustrative, independent of the research results.
@@ -5237,7 +5929,7 @@ studySheet.addEventListener('click',e=>{
       frame.style.setProperty('--k-offset',index%2?'-1%':'1%');
       if(key==='segmentation'){
         const words=document.createElement('span');
-        words.className='k-tokens';words.setAttribute('aria-hidden','true');
+        words.className='k-tokens';words.lang='th';words.setAttribute('aria-hidden','true');
         for(const term of ['ตรวจสอบ','ยอด','ชำระ','เงิน']){
           const b=document.createElement('b');
           b.textContent=term;words.append(b);
@@ -5273,7 +5965,7 @@ studySheet.addEventListener('click',e=>{
     const playing=!document.hidden&&!reduce.matches&&!document.documentElement.classList.contains('still');
     active.length=0;
     for(const tile of visible){
-      const run=playing&&(!modal||modal.contains(tile));
+      const run=playing&&(!modal||modal.contains(tile))&&!tile.closest('[inert]');
       tile.classList.toggle('k-live',run);
       const card=cards.get(tile);
       if(run&&card?.canvas)active.push(card);
@@ -5291,6 +5983,8 @@ studySheet.addEventListener('click',e=>{
   }
   syncPreview();
   new MutationObserver(syncPreview).observe(detail,{childList:true});
+  // Only the front card needs a live canvas while the reel is stationary.
+  new MutationObserver(update).observe(grid,{subtree:true,attributes:true,attributeFilter:['inert']});
   const modalChanges=new MutationObserver(update);
   document.querySelectorAll('dialog').forEach(el=>modalChanges.observe(el,{attributeFilter:['open']}));
   document.addEventListener('visibilitychange',update);
@@ -5515,7 +6209,7 @@ studySheet.addEventListener('click',e=>{
   let positions=[], pending=false, changed=true, active=-1, visible=false;
   function draw(){
     pending=false;
-    if(!single.matches||!visible)return;
+    if(!single.matches||!visible||archive.dataset.layout==='reel')return;
     if(changed){
       changed=false;
       const cards=entries.filter(el=>!el.hidden);
@@ -5559,7 +6253,7 @@ studySheet.addEventListener('click',e=>{
       if(!item.isIntersecting)continue;
       const node=item.target;
       enter.unobserve(node);
-      if(motionOff()||item.boundingClientRect.top<8||!node.animate||navigator.connection?.saveData)continue;
+      if((node.classList.contains('entry')&&archive.dataset.layout==='reel')||motionOff()||item.boundingClientRect.top<8||!node.animate||navigator.connection?.saveData)continue;
       if(node.matches('.block,footer')){
         node.classList.add('traced');
         continue;
@@ -5694,6 +6388,236 @@ studySheet.addEventListener('click',e=>{
   watch.observe(root,{attributes:true,attributeFilter:['data-theme']});
   for(const dlg of $$('dialog'))watch.observe(dlg,{attributes:true,attributeFilter:['open']});
   resize();sync();
+})();
+// One collection, two layouts. Switching does not clone the animations, links or search state.
+;(()=>{
+  const switcher=$('.switch-view'), grid=$('#project-list'), nav=$('.reel-nav');
+  const views=$$('button',switcher), [back,next]=$$('button',nav), slider=$('#reel-range');
+  const pad=n=>String(n).padStart(2,'0');
+  let reel=false, items=[], current, index=0, drag=null, blockTap=false, blockTimer, frame=0;
+  function paint(at,animate=true){
+    const size=items.length;
+    index=(at+size)%size;current=items[index];
+    grid.classList.toggle('smooth',animate);
+    items.forEach((item,i)=>{
+      let offset=i-index;
+      if(Math.abs(offset)>size/2)offset-=Math.sign(offset)*size;
+      const old=Number(item.dataset.pos);
+      item.classList.toggle('wrap-card',Math.abs(old-offset)>1);
+      item.inert=offset!==0;
+      if(Math.abs(offset)>2)delete item.dataset.pos;
+      else item.dataset.pos=offset;
+    });
+    slider.value=index+1;
+    const title=$('.tile-title',current).textContent;
+    $('#reel-step').textContent=pad(index+1);
+    $('#reel-total').textContent=pad(size);
+    slider.style.setProperty('--stop',100*index/Math.max(1,size-1)+'%');
+    const label=(index+1)+' of '+size+' · '+title;
+    slider.setAttribute('aria-valuetext',label);
+    $('#reel-announcement').textContent=label;
+  }
+  function release(){
+    drag=null;
+    cancelAnimationFrame(frame);frame=0;
+    grid.classList.remove('drag');
+    grid.style.removeProperty('--pull');
+    grid.style.removeProperty('--yaw');
+  }
+  function update(){
+    release();
+    for(const item of entries)if(!reel||item.hidden){
+      item.inert=false;
+      item.classList.remove('wrap-card');
+      delete item.dataset.pos;
+    }
+    items=entries.filter(item=>!item.hidden);
+    nav.hidden=!reel||items.length<2;
+    grid.classList.toggle('one-hit',reel&&items.length===1);
+    grid.hidden=items.length===0;
+    if(!reel||!items.length)return;
+    for(const item of items)for(const animation of item.getAnimations?.()||[]){
+      if(!animation.transitionProperty)animation.cancel();
+    }
+    slider.max=items.length;
+    paint(Math.max(0,items.indexOf(current)),false);
+  }
+  switcher.hidden=false;
+  for(const view of views)view.addEventListener('click',()=>{
+    const mode=view.dataset.layout;
+    if(reel===(mode==='reel'))return;
+    reel=mode==='reel';
+    if(!reel&&location.hash==='#reel')history.replaceState(history.state,'','#projects');
+    archive.dataset.layout=mode;
+    views.forEach(b=>b.setAttribute('aria-pressed',String(b===view)));
+    update();
+    if(!motionOff()&&grid.animate)grid.animate([{opacity:.65,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:275,easing:'ease-out'});
+  });
+  function openReelLink(){
+    if(location.hash==='#reel'&&!reel)views[1].click();
+  }
+  addEventListener('hashchange',openReelLink);
+  openReelLink();
+  new MutationObserver(update).observe($('#count'),{childList:true});
+  back.addEventListener('click',()=>paint(index-1));
+  next.addEventListener('click',()=>paint(index+1));
+  slider.addEventListener('input',()=>paint(Number(slider.value)-1));
+  grid.addEventListener('keydown',e=>{
+    if(!reel||items.length<2||e.altKey||e.metaKey||e.ctrlKey)return;
+    const targets={ArrowLeft:index-1,ArrowRight:index+1,Home:0,End:items.length-1};
+    if(!Object.hasOwn(targets,e.key))return;
+    e.preventDefault();
+    paint(targets[e.key]);$('summary',current).focus({preventScroll:true});
+  });
+  grid.addEventListener('pointerdown',e=>{
+    if(!reel||items.length<2||!e.isPrimary||e.button!==0||e.ctrlKey||e.metaKey||e.altKey)return;
+    blockTap=false;
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,start:e.timeStamp,width:current.clientWidth,moving:false};
+  });
+  grid.addEventListener('pointermove',e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(!drag.moving){
+      if(Math.max(Math.abs(dx),Math.abs(dy))<8)return;
+      if(Math.abs(dx)<=Math.abs(dy)){release();return}
+      drag.moving=true;
+      grid.setPointerCapture(e.pointerId);
+      grid.classList.add('drag');
+    }
+    drag.dx=dx;
+    if(!frame&&!motionOff())frame=requestAnimationFrame(()=>{
+      frame=0;if(!drag)return;
+      const d=Math.tanh(drag.dx/drag.width*1.9);
+      grid.style.setProperty('--pull',d*drag.width*.32+'px');
+      grid.style.setProperty('--yaw',d*7+'deg');
+    });
+  });
+  grid.addEventListener('pointerup',e=>{
+    if(!drag||e.pointerId!==drag.id)return;
+    if(drag.moving){
+      const dx=e.clientX-drag.x,speed=Math.abs(dx)/Math.max(1,e.timeStamp-drag.start);
+      blockTap=true;
+      clearTimeout(blockTimer);blockTimer=setTimeout(()=>blockTap=false,380);
+      if(Math.abs(dx)>Math.min(58,drag.width*.16)||(speed>.45&&Math.abs(dx)>20))paint(index-Math.sign(dx));
+    }
+    release();
+  });
+  for(const type of ['pointercancel','lostpointercapture'])grid.addEventListener(type,release);
+  grid.addEventListener('click',e=>{
+    if(!reel||items.length<2)return;
+    if(blockTap&&e.detail){e.preventDefault();e.stopPropagation();return}
+    if(e.target===grid&&e.detail){
+      const box=current.getBoundingClientRect();
+      if(e.clientX<box.left)paint(index-1);
+      if(e.clientX>box.right)paint(index+1);
+    }
+  },true);
+  // Keep the last project read in the center, including after dialog paging.
+  new MutationObserver(()=>{
+    if(!reel||!current?.contains(projectTrigger))return;
+    const active=items.indexOf(projectSet[projectIndex]);
+    if(active<0||active===index)return;
+    paint(active,false);
+    projectTrigger=$('summary',current);
+    if(returnView)returnView.trigger=projectTrigger;
+  }).observe($('#project-name'),{childList:true});
+})();
+// Move through the research notes without losing focus or scrolling the page.
+;(()=>{
+  const list=$('.agent-picks');
+  list.addEventListener('keydown',event=>{
+    if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+    const i=agentButtons.indexOf(event.target);
+    if(i<0)return;
+    const k={ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:agentButtons.length-1}[event.key];
+    if(k===undefined)return;
+    event.preventDefault();
+    const target=agentButtons[(k+agentButtons.length)%agentButtons.length];
+    selectAgent(target);
+    target.focus({preventScroll:true});
+  });
+})();
+// The same four notes drive the studio preview and the full-size viewer.
+// Keep the model and its topic controls together on short phone screens.
+;(()=>{
+  const field=$('#field'), model=$('.miniature',field), notes=$('.notes',field);
+  const rows=$$('details',notes), labels=$$('.field-flow span',model);
+  const compact=matchMedia('(max-width:760px)');
+  const controls=document.createElement('div');
+  controls.className='field-choices';
+  controls.setAttribute('role','group');
+  controls.setAttribute('aria-label','Work topics');
+  model.before(controls);
+  const buttons=rows.map((row,i)=>{
+    const summary=$('summary',row);
+    const heading=document.createElement('h4');
+    heading.className='field-heading';
+    heading.append(...Array.from(summary.childNodes,node=>node.cloneNode(true)));
+    summary.after(heading);
+    row.id='field-topic-'+i;
+    const btn=document.createElement('button');
+    btn.type='button';
+    btn.setAttribute('aria-label',summary.textContent.trim());
+    btn.setAttribute('aria-controls',row.id);
+    btn.append($('.icon',summary).cloneNode(true),row.dataset.short);
+    btn.addEventListener('click',()=>select(i));
+    controls.append(btn);
+    return btn;
+  });
+  let current=0;
+  function reflect(i){
+    current=i;
+    const path=rows[i].dataset.path.split('|');
+    labels.forEach((label,k)=>{label.textContent=path[k]});
+    buttons.forEach((btn,k)=>btn.setAttribute('aria-pressed',String(k===i)));
+  }
+  function select(i){
+    rows.forEach((row,k)=>{row.open=i===k});
+    reflect(i);
+  }
+  rows.forEach((row,i)=>row.addEventListener('toggle',()=>{
+    if(row.open)reflect(i);
+  }));
+  // sky.js moves the same preview between columns at this breakpoint.
+  function place(){
+    if(compact.matches){
+      model.before(controls);
+      if(!rows[current].open)select(current);
+    }
+  }
+  controls.addEventListener('keydown',event=>{
+    if(event.ctrlKey||event.altKey||event.metaKey)return;
+    const index=buttons.indexOf(event.target);
+    const target={ArrowLeft:index-1,ArrowRight:index+1,Home:0,End:rows.length-1}[event.key];
+    if(target===undefined)return;
+    event.preventDefault();
+    select((target+rows.length)%rows.length);
+    buttons[current].focus({preventScroll:true});
+  });
+  swipeAcross(model,delta=>select((current+delta+rows.length)%rows.length),()=>compact.matches);
+  reflect(Math.max(0,rows.findIndex(row=>row.open)));
+  compact.addEventListener('change',place);
+  place();
+  field.classList.add('field-ready');
+  if('IntersectionObserver' in window){
+    new IntersectionObserver(([entry])=>model.classList.toggle('in-view',entry.isIntersecting)).observe(model);
+  }
+})();
+// A single reflection while the medals turn into view. No idle canvas or scroll listener.
+;(() => {
+  if (!('IntersectionObserver' in window) || navigator.connection?.saveData) return;
+  const reflection=new IntersectionObserver(items=>{
+    for(const {target,isIntersecting} of items){
+      if(!isIntersecting)continue;
+      reflection.unobserve(target);
+      if(motionOff())continue;
+      target.classList.add('is-minted');
+      const finish=()=>target.classList.remove('is-minted');
+      target.addEventListener('animationend',finish,{once:true});
+      target.addEventListener('animationcancel',finish,{once:true});
+    }
+  },{threshold:.3});
+  for(const seal of document.querySelectorAll('#awards .ed-seal'))reflection.observe(seal);
 })();
 </script>
 <!-- Native-size scene posters load independently of the frame sequences. -->
