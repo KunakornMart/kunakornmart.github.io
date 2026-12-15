@@ -455,8 +455,11 @@ function displayProject(entry, step=0) {
   const replacingFocus=focused===$('#next-story')||info.contains(focused)||caseSwitch===focused||$('#project-art').contains(focused);
   // Stay in the collection a visitor opened without mutating the archive.
   if(!step){
-    if(projectTrigger?.closest('.entry')&&!entry.hidden)projectSet=entries.filter(e=>!e.hidden);
-    else if(projectTrigger?.matches('.study-preview')||(location.hash.startsWith('#demo-')&&(!projectTrigger||history.state?.fromSearch))){
+    // Keyboard search can start on an archive card. Keep that card as
+    // the return target, independent of the collection chosen in search.
+    const source=history.state?.fromSearch;
+    if(!source&&projectTrigger?.closest('.entry')&&!entry.hidden)projectSet=entries.filter(e=>!e.hidden);
+    else if(source ? source==='demos' : projectTrigger?.matches('.study-preview')||(!projectTrigger&&location.hash.startsWith('#demo-'))){
       projectSet=$$('.study').map(card=>byID.get('p-'+card.dataset.example)).filter(item=>demoEntries.has(item));
       if(!projectSet.includes(entry))projectSet=[...demoEntries];
     }else projectSet=entries;
@@ -518,7 +521,7 @@ function displayProject(entry, step=0) {
 let returnView;
 function rememberView(trigger){
   if($('dialog[open]'))return;
-  returnView={url:location.href,trigger,top:trigger.getBoundingClientRect().top};
+  returnView={url:location.href,trigger,y:scrollY,top:trigger.getBoundingClientRect().top};
 }
 addEventListener('popstate',event=>{
   if(!returnView || event.state?.sheet || event.state?.project)return;
@@ -527,7 +530,16 @@ addEventListener('popstate',event=>{
   if(location.href!==view.url)return;
   root.classList.add('direct-jump');
   requestAnimationFrame(()=>{
-    if(location.href===view.url && view.trigger.getClientRects().length){
+    // The compact rail is fixed to the viewport. Treating it as a content
+    // anchor would move the page on Back by the distance to the bottom bar.
+    const rail=view.trigger.closest('#chapters');
+    if(location.href===view.url&&rail){
+      window.scrollTo({top:view.y,behavior:'instant'});
+      if(view.trigger.matches('.section-tools [data-find]')&&!$('dialog[open]')){
+        rail.classList.add('visible');
+        view.trigger.focus({preventScroll:true});
+      }
+    }else if(location.href===view.url&&view.trigger.getClientRects().length){
       // Fragment navigation can refocus the page after popstate, especially #top.
       if(document.activeElement===document.body&&!$('dialog[open]'))view.trigger.focus({preventScroll:true});
       const top=Math.min(view.top,innerHeight*.75);
@@ -576,7 +588,7 @@ entries.forEach(entry => {
 function plainActivation(event){
   return !event.defaultPrevented&&event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey;
 }
-$$('.hero a[href="#projects"],#nav a[href="#projects"]:not(#demo-shortcut)').forEach(link=>{
+$$('.hero a[href="#projects"],#nav a[href="#projects"]:not(#demo-shortcut),#chapter-list a[href="#projects"]').forEach(link=>{
   link.addEventListener('click',event=>{
     if(plainActivation(event)&&(category!=='All'||search.value))showEveryProject();
   });
@@ -599,7 +611,7 @@ function pageProject(step){
   if(projectSet.length<2)return;
   const entry=projectSet[(projectIndex+step+projectSet.length)%projectSet.length];
   const demo=dialog.classList.contains('demo-view') && projectSet.every(item=>demoEntries.has(item));
-  history.replaceState(history.state?.project?{project:entry.id,demo}:null,'',projectHash(entry,demo));
+  history.replaceState(history.state?.project?{...history.state,project:entry.id,demo}:null,'',projectHash(entry,demo));
   displayProject(entry,step);
 }
 $('#next-story').addEventListener('click',()=>pageProject(1));
@@ -896,13 +908,34 @@ const agentButtons = $$('.agent-picks button'), agentNotes = $$('.agent-notes p'
   const strip=$('#demo-strip'), cards=$$('.study',strip);
   const [prev,next]=$$('.study-nav button'), range=$('.study-range');
   $('#demo-heading span').textContent='Interactive demos';
-  let stops=[], pending=-1, draw=0, current=0;
+  const meter=document.createElement('div');
+  meter.className='demo-index';
+  meter.style.setProperty('--segment',100/cards.length+'%');
+  meter.setAttribute('role','group');
+  meter.setAttribute('aria-label','Jump to a demo');
+  const positions=cards.map((card,i)=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.setAttribute('aria-label',(i+1)+' of '+cards.length+' · '+$('.study-preview',card).getAttribute('aria-label'));
+    button.setAttribute('aria-controls','demo-strip');
+    button.addEventListener('click',()=>go(i));
+    meter.append(button);
+    return button;
+  });
+  strip.after(meter);
+  let stops=[], pending=-1, draw=0, current=0, marked=-1;
   function update(){
     draw=0;
     const x=strip.scrollLeft;
     current=stops.reduce((best,n,i)=>Math.abs(n-x)<Math.abs(stops[best]-x)?i:best,0);
     if(pending===current && Math.abs(stops[current]-x)<1)pending=-1;
     const index=pending<0?current:pending;
+    if(marked!==current){
+      positions[marked]?.removeAttribute('aria-current');
+      marked=current;
+      positions[current].setAttribute('aria-current','true');
+      meter.style.setProperty('--step',current);
+    }
     const span=cards.length-stops.length;
     const pad=n=>String(n).padStart(2,'0');
     const label=pad(current+1)+(span?' – '+pad(current+span+1):'')+' / '+pad(cards.length);
@@ -919,8 +952,9 @@ const agentButtons = $$('.agent-picks button'), agentNotes = $$('.agent-notes p'
     update();
   }
   function shift(direction){
-    const from=pending<0?current:pending;
-    const to=from+direction;
+    go((pending<0?current:pending)+direction);
+  }
+  function go(to){
     if(to<0||to>=stops.length)return;
     pending=to;
     strip.scrollTo({left:stops[to],behavior:motionOff()?'instant':'smooth'});
@@ -1137,6 +1171,66 @@ function startStudio() {
     $('span',related).textContent=call;
     $('#scene-count').textContent='3D study  /  0'+(sequence.indexOf(name)+1)+' of 07';
   }
+  const inspect=$('#lens-toggle'), panel=$('#lens-panel'), lensStatus=$('#lens-status');
+  let tool,inspection=0;
+  const inspecting=()=>viewer.classList.contains('inspecting');
+  function releaseLens(){
+    inspection++;
+    tool?.clear();
+    viewer.classList.remove('inspecting','optic-ready');
+    studio.removeAttribute('inert');
+    inspect.setAttribute('aria-pressed','false');
+    panel.hidden=true;
+    lensStatus.textContent='';
+  }
+  function toggleLens(){
+    if(history.state?.sheet===viewer.id){
+      history.replaceState({...history.state,inspect:!inspecting()},'',location.href);
+    }
+    if(inspecting()){
+      releaseLens();
+      intent=true;
+      visibilityChanged();
+    }else{
+      viewer.classList.add('inspecting');
+      studio.setAttribute('inert','');
+      inspect.setAttribute('aria-pressed','true');
+      visibilityChanged();
+      inspectScene(key);
+    }
+    viewer.scrollTop=0;
+  }
+  function source(name){
+    if(name!=='agents')return decode(slow?posterPath(name):stills[name]);
+    const globe=document.createElement('canvas');
+    globe.width=960;globe.height=900;
+    neural(globe.getContext('2d'),0);
+    return globe;
+  }
+  async function inspectScene(name){
+    const id=++inspection;
+    viewer.classList.remove('optic-ready');
+    lensStatus.textContent='Opening detail view…';
+    try{
+      if(!tool){
+        const {createInspection}=await import('./inspection.js?v=d9576bee7');
+        if(id!==inspection)return;
+        tool=createInspection({studio,panel,source,motionOff});
+      }
+      panel.hidden=false;
+      await tool.show(name);
+      if(id!==inspection)return;
+      lensStatus.textContent='';
+      viewer.classList.add('optic-ready');
+    }catch{
+      if(id!==inspection)return;
+      releaseLens();
+      model.style.backgroundImage=posterURL(name);
+      visibilityChanged();
+      lensStatus.textContent='Detail unavailable. You can still browse the scenes.';
+    }
+  }
+  inspect.addEventListener('click',toggleLens);
   const home=visual.parentElement, spacer=document.createElement('div');
   spacer.setAttribute('aria-hidden','true');
   let trigger;
@@ -1144,18 +1238,24 @@ function startStudio() {
     if(viewer.open)return;
     trigger=from;
     const scene=restored?.scene || from.dataset.see || key;
-    rememberView(from);
+    if(!restored?.fromFinder||!returnView)rememberView(from);
     if(!restored)history.pushState({sheet:viewer.id,scene,field:from!==openView},'',location.href);
     manual();
     spacer.style.height=visual.getBoundingClientRect().height+'px';
     visual.replaceWith(spacer);
     $('#stage-slot').append(visual);
     viewer.showModal();
-    selectScene(sequence.includes(scene)?scene:key);
+    if(restored?.inspect){
+      // Direct detail views should never start a movie download.
+      if(scene!==key&&sequence.includes(scene))choose(scene);
+      toggleLens();
+    }else selectScene(sequence.includes(scene)?scene:key);
     viewer.scrollTop=0;
   }
   function leaveScene(refocus=true) {
     if(!viewer.open)return;
+    if(inspecting())intent=false;
+    releaseLens();
     viewer.close();pointing=false;
     if(home.contains(spacer)) spacer.replaceWith(visual);
     if(refocus)trigger?.focus({preventScroll:true});
@@ -1166,7 +1266,7 @@ function startStudio() {
     if(history.state?.sheet===viewer.id)history.back();
   }
   function restoreViewer(state){
-    if(state?.sheet===viewer.id)expand((state.field && $('.miniature')) || openView,state);
+    if(state?.sheet===viewer.id)expand((state.fromFinder&&trigger)||(state.field&&$('.miniature'))||openView,state);
     else leaveScene();
   }
   [openView,...$$('[data-see]')].forEach(btn=>btn.addEventListener('click',()=>expand(btn)));
@@ -1365,7 +1465,7 @@ function startStudio() {
 
   // The stage stays observed inside the viewer. On short screens its story
   // can scroll the entire model out of view without closing the dialog.
-  const visible = () => onScreen && !obscured();
+  const visible = () => onScreen && !obscured() && !inspecting();
 
   // Keep the last painted model in place until a new poster or frame is ready.
   // Only the artwork moves. Both the dock and captions stay on their own plane.
@@ -1667,11 +1767,15 @@ function startStudio() {
       history.replaceState({...history.state,scene:key},'',location.href);
     }
     updateStory(name);
+    if(inspecting())inspectScene(name);
     $('.stage-label').textContent=choices.find(item=>item.dataset.scene===name).textContent.trim();
     studio.dataset.scene=name;
     studio.classList.remove('motion-ready','waiting','dragging');
     for(const prop of ['role','tabindex','aria-label','aria-valuemin','aria-valuemax','aria-valuenow']) studio.removeAttribute(prop);
-    model.style.backgroundImage=posterURL(name);
+    // The magnifier already requests the full still. Reuse it instead of
+    // also fetching a mobile preview each time the scene changes.
+    model.style.backgroundImage=inspecting()&&!slow&&stills[name]
+      ? 'url("'+imageURL(stills[name])+'")' : posterURL(name);
     model.setAttribute('aria-label',described[name]);
     status.textContent=described[name];
     model.hidden=false;wrap.hidden=true;
@@ -1711,7 +1815,7 @@ function startStudio() {
   },canBrowse);
   studio.addEventListener('click',()=>{
     if(performance.now()<swallowTapUntil||staticOnly())return;
-    if(clip?.procedural&&!intent){selectScene(key);return}
+    if(clip&&!intent){selectScene(key);return}
     if(clip)return;
     if(cycling && playing)selectScene(key);
     else togglePlay();
@@ -1816,6 +1920,11 @@ function startStudio() {
   }).observe(studio);
   choose(initial);
   if(history.state?.sheet===viewer.id)restoreViewer(history.state);
+  return (from,scene)=>{
+    const state={sheet:viewer.id,scene,fromFinder:true,inspect:true};
+    history.replaceState(state,'',location.href);
+    expand(from,state);
+  };
 }
 // The diagram is a second control for the research notes, with one shared selection.
 ;(() => {
@@ -2183,6 +2292,7 @@ studySheet.addEventListener('click',e=>{
   const seen=new Set(), speeds=[.75,.93];
   let raf=0, last=0, t=0, school='nida';
   const points=Array.from({length:31},()=>new Float32Array(2*57));
+  const firstPeak=new Float64Array(57), secondPeak=new Float64Array(57);
   const circle=(p,x,y,r,ink)=>{
     p.fillStyle=ink;p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fill();
   };
@@ -2191,11 +2301,18 @@ studySheet.addEventListener('click',e=>{
     const phase=time*.47, tilt=.34+.085*Math.cos(phase), ink=day?'22,85,186':'105,194,255';
     const x1=.26*Math.sin(phase), x2=-.91+.19*Math.cos(phase);
     const w=1/(.21+spread*.72);
+    // Each Gaussian separates into two axes. Evaluate once per column and row.
+    for(let i=0;i<57;i++){
+      const x=(i-28)*.087;
+      firstPeak[i]=Math.exp(-w*((x-x1)**2*1.14));
+      secondPeak[i]=.31*Math.exp(-w*((x-x2)**2*1.6));
+    }
     for(let j=0;j<points.length;j++){
       const row=points[j],z=(j-15)*.102;
+      const z1=Math.exp(-w*((z+.2)**2*.92)),z2=Math.exp(-w*((z-.7)**2*2));
       for(let i=0;i<57;i++){
         const x=(i-28)*.087;
-        const h=Math.exp(-w*((x-x1)**2*1.14+(z+.2)**2*.92))+.31*Math.exp(-w*((x-x2)**2*1.6+(z-.7)**2*2));
+        const h=firstPeak[i]*z1+secondPeak[i]*z2;
         row[2*i]=260+(x+z*tilt)*83;
         row[2*i+1]=139+(z-x*tilt)*22-h*(132-spread*41);
       }
@@ -2294,19 +2411,22 @@ studySheet.addEventListener('click',e=>{
     }
   }
   function run(now){
-    if(now-last>=35){
+    if(now-last>=35 && (now>=fastUntil||seen.has(bench))){
       const dt=last?Math.min(.08,(now-last)*.001):.016;last=now;t+=dt;
       for(const canvas of seen)paint(canvas,dt);
     }
     raf=requestAnimationFrame(run);
   }
   const visible=new Set();
-  function refresh(){
+  function refresh(repaint=true){
     const modal=$('dialog[open]');
-    seen.clear();
-    if(!document.hidden)for(const c of visible){
-      if(modal?!modal.contains(c):c===bench)continue;
-      seen.add(c);paint(c);
+    for(const c of canvases){
+      if(document.hidden||!visible.has(c)||(modal?!modal.contains(c):c===bench)){
+        seen.delete(c);
+        continue;
+      }
+      if(repaint||!seen.has(c))paint(c);
+      seen.add(c);
     }
     if(!seen.size||motionOff()){
       cancelAnimationFrame(raf);raf=0;last=0;
@@ -2314,8 +2434,11 @@ studySheet.addEventListener('click',e=>{
   }
   if('IntersectionObserver' in window){
     const io=new IntersectionObserver(changes=>{
-      for(const e of changes) e.isIntersecting?visible.add(e.target):visible.delete(e.target);
-      refresh();
+      for(const {target,isIntersecting} of changes){
+        if(isIntersecting)visible.add(target);
+        else visible.delete(target);
+      }
+      refresh(false);
     });
     canvases.forEach(c=>io.observe(c));
   }else canvases.forEach(c=>paint(c));
@@ -2379,7 +2502,7 @@ studySheet.addEventListener('click',e=>{
     const aliases={
       top:'mart kunakorn pruksakorn home AI engineer มาร์ท', experience:'jobs MTS Gold Boon Rawd Singha Assistant Manager ประสบการณ์ ทำงาน',
       education:'การศึกษา',awards:'honors รางวัล', research:'ssrn langgraph stock selection งานวิจัย',
-      projects:'portfolio archive all ผลงาน โปรเจกต์',field:'CCTV FDE web servers forward deployed workflow วิธีทำงาน',
+      projects:'portfolio archive all ผลงาน โปรเจกต์',field:'FDE forward deployed workflow วิธีทำงาน',
       certifications:'courses certificates certification badges ใบเซอร์ ใบรับรอง',contact:'email github linkedin ติดต่อ'
     };
     for(const a of $$('#chapter-list a')){
@@ -2393,6 +2516,15 @@ studySheet.addEventListener('click',e=>{
       add('Interactive demos',name,subject,wfProjects[entry.id][0],entry,'demo interactive เดโม '+projectAliases[entry.id]);
     }
     entries.forEach((entry,i)=>add('Projects',$('.tile-title',entry).textContent,entry.dataset.meta,wfProjects[entry.id][0],entry,'',projectIndexTerms[i]));
+    const topicIcons={Web:'screen',AI:'agents',IoT:'gauge',CCTV:'photo'};
+    for(const note of $$('#field .notes details')){
+      const title=$('summary',note).textContent.trim();
+      add('Work topics',title,note.dataset.path.split('|').join(' → '),topicIcons[note.dataset.short],note,
+        note.dataset.short==='CCTV'?'กล้อง วงจรปิด กล้องวงจรปิด':'');
+    }
+    for(const button of $$('.choices button')){
+      add('3D scenes','Inspect '+button.getAttribute('aria-label'),'2× detail view','scan',button,'3D zoom lens ขยาย โมเดล '+button.title);
+    }
     for(const a of $$('.ed-open')){
       add('Education',a.dataset.degree.toUpperCase(),$('h3',a.closest('article')).textContent,'layers',a,'degree '+a.closest('article').textContent);
     }
@@ -2481,11 +2613,24 @@ studySheet.addEventListener('click',e=>{
       heading.focus({preventScroll:true});
       bringIntoView(target);
       if(!motionOff()&&heading!==target)heading.animate?.([{opacity:.65,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:280,easing:'ease-out'});
+    }else if(kind==='3D scenes'){
+      lastSheetTrigger=null;
+      openDetail(origin,target.dataset.scene);
+    }else if(kind==='Work topics'){
+      // Reuse the work section's own controls to synchronize note and artwork.
+      lastSheetTrigger=returnView=null;
+      history.replaceState(null,'','#field');
+      const tab=$('.field-choices [aria-controls="'+target.id+'"]');
+      tab.click();
+      const control=tab.offsetWidth?tab:$('summary',target);
+      control.focus({preventScroll:true});
+      if(control===tab)bringIntoView(tab.parentElement);
+      else target.scrollIntoView({block:'center',behavior:'instant'});
     }else if(target.matches('.entry')){
       lastSheetTrigger=directEntry=null;
       projectTrigger=origin;
       const demo=kind==='Interactive demos';
-      history.replaceState({project:target.id,demo,fromSearch:true},'',projectHash(target,demo));
+      history.replaceState({project:target.id,demo,fromSearch:demo?'demos':'projects'},'',projectHash(target,demo));
       displayProject(target);
     }else target.click();
   }
@@ -2508,7 +2653,7 @@ studySheet.addEventListener('click',e=>{
   input.addEventListener('input',render);
   input.addEventListener('keydown',e=>{
     if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
-    if(e.key==='Enter'){e.preventDefault();visit(matches[Math.max(0,active)])}
+    if(e.key==='Enter'){e.preventDefault();visit(matches[active])}
     if(!matches.length||!['ArrowUp','ArrowDown'].includes(e.key))return;
     e.preventDefault();
     const step=e.key==='ArrowUp'?-1:1;
@@ -2684,14 +2829,17 @@ studySheet.addEventListener('click',e=>{
   if(!ink)return;
   const span=canvas.parentElement, box=span.parentElement;
   let last='', frame=0;
+  const observed='IntersectionObserver' in window;
+  let nearby=!observed||(!scrollY&&(!location.hash||location.hash==='#top'));
   function render() {
     frame=0;
+    if(!nearby||document.hidden||!hero.contains(stage)||$('dialog[open]'))return;
     const w=root.clientWidth, h=hero.clientHeight, day=root.dataset.theme==='light';
     const phone=matchMedia('(max-width:760px)').matches;
     const ch=phone?Math.min(h,Math.round(stage.offsetHeight+95)):h;
     const dpr=Math.min(devicePixelRatio||1,phone?2:1.5,Math.sqrt(1800000/(w*ch)));
     const stamp=[w,h,ch,dpr,day,phone].join(',');
-    if(!ch||!w||stamp===last||!hero.contains(stage))return;
+    if(!ch||!w||stamp===last)return;
     last=stamp;
     box.style.setProperty('--sky-width',w+'px');
     box.style.setProperty('--stage-height',ch+'px');
@@ -2755,12 +2903,19 @@ studySheet.addEventListener('click',e=>{
     ink.globalCompositeOperation='source-over';
     span.replaceChildren(canvas,motes);
   }
-  const resize=()=>{if(!frame)frame=requestAnimationFrame(render)};
-  if('IntersectionObserver' in window && !navigator.connection?.saveData){
-    observeLatest(e=>box.classList.toggle('live',e.isIntersecting)).observe(box);
+  const resize=()=>{if(nearby&&!frame)frame=requestAnimationFrame(render)};
+  if(observed){
+    // Prepare just above the fold, including on a return from a deep link.
+    observeLatest(e=>{nearby=e.isIntersecting;resize()},{rootMargin:'160px 0px'}).observe(hero);
+    if(!navigator.connection?.saveData){
+      observeLatest(e=>box.classList.toggle('live',e.isIntersecting)).observe(box);
+    }
   }
   if('ResizeObserver' in window)new ResizeObserver(resize).observe(hero);
-  new MutationObserver(resize).observe(root,{attributes:true,attributeFilter:['data-theme']});
+  const watch=new MutationObserver(resize);
+  watch.observe(root,{attributes:true,attributeFilter:['data-theme']});
+  for(const d of $$('dialog'))watch.observe(d,{attributes:true,attributeFilter:['open']});
+  document.addEventListener('visibilitychange',resize);
   addEventListener('resize',resize,{passive:true});
   resize();
 })();
@@ -3210,7 +3365,7 @@ studySheet.addEventListener('click',e=>{
   },true);
   // Keep the last project read in the center, including after dialog paging.
   new MutationObserver(()=>{
-    if(!reel||!current?.contains(projectTrigger))return;
+    if(!reel||history.state?.fromSearch||!current?.contains(projectTrigger))return;
     const active=items.indexOf(projectSet[projectIndex]);
     if(active<0||active===index)return;
     paint(active,false);
@@ -3316,7 +3471,7 @@ studySheet.addEventListener('click',e=>{
   for(const seal of document.querySelectorAll('#awards .ed-seal'))reflection.observe(seal);
 })();
 
-startStudio();
+const openDetail=startStudio();
 
 // Drag the mobile sheet by its header. The close button and Escape still own
 // keyboard dismissal, and closeProject owns history and focus restoration.

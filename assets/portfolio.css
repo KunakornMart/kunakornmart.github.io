@@ -2238,7 +2238,7 @@ html.still #awards .ed-seal,html.still #certs .proof-thumb{transform:none}
 @media(prefers-reduced-motion:no-preference){
  html:not(.still) .sample-case{animation:boundary .26s ease-out both}
 }
-/* Noto Sans Thai © 2010, 2012–2020 Google Inc., 2015–2020 Google LLC. SIL Open Font License 1.1 reproduced below. */
+/* Noto Sans Thai © 2010, 2012–2020 Google Inc., 2015–2020 Google LLC. SIL Open Font License 1.1 in fonts/OFL.txt. */
 @font-face{font-family:TokenThai;src:url(fonts/thai.woff2) format("woff2"),url(fonts/thai.woff?v=2) format("woff");font-style:normal;font-weight:700;font-display:swap}
 
 [data-art="robot"]{background-image:url("motion/arm-poster.webp")}
@@ -2305,6 +2305,7 @@ html.still #awards .ed-seal,html.still #certs .proof-thumb{transform:none}
 .study-path.offstage .icon{animation:none}
 .wf-chart.offstage :is(.wf-wire i,.wf-dial path),.wf-chart.offstage .wf-dial::after,
 html.ambient-rest main :is(.fibres *,.studio *,.study-path .icon,.rsc-map *,.miniature .field-packet),
+html.ambient-rest .hero.twinkle h1 span:after,
 html.ambient-rest .role-row.in-frame::after,html.ambient-rest .field-flow i::before,
 body:has(#evidence[open]) #project :is(.wf-wire i,.wf-dial path),
 body:has(#evidence[open]) #project .wf-dial::after{
@@ -3092,3 +3093,73 @@ html:not(.ready.cases-ready) :is(.case-prompt,.a17 button,.a17-tools,.a17-cases)
 }
 @keyframes etch{from{stroke-dasharray:130;stroke-dashoffset:130}to{stroke-dasharray:130;stroke-dashoffset:0}}
 @media(forced-colors:active),print{.engraving{display:none}}
+
+/* Detail view uses the same stage and scene picker as playback. */
+#lens-toggle{
+ display:flex;align-items:center;justify-content:center;gap:7px;min-width:44px;min-height:44px;
+ margin:0 .55rem 0 auto;position:relative;isolation:isolate;padding:0 .86rem;color:var(--fg);font-size:.85rem;font-weight:700
+}
+#lens-toggle:before{
+ content:'';position:absolute;inset:4px 0;border-radius:12px;border:1px solid var(--line);
+ background:var(--surface);z-index:-1;transition:background-color .18s,border-color .18s
+}
+#lens-toggle .icon{width:17px;height:17px;color:var(--accent)}
+#lens-toggle:is(:hover,:focus-visible,[aria-pressed=true]):before{border-color:var(--accent);background:var(--lift)}
+#lens-toggle[aria-pressed=true] .icon{color:var(--gold)}
+#lens-toggle[aria-pressed=true] .plus{display:none}
+#lens-status:not(:empty){display:block;text-align:center;font-size:.85rem;color:var(--accent);padding:.6rem}
+#viewer.inspecting :is(#frame-help,#frame-transport,#motion-toggle){display:none!important}
+#viewer.optic-ready .studio{visibility:hidden}
+.optic{position:absolute;z-index:1;cursor:crosshair;touch-action:pinch-zoom;user-select:none;outline-offset:-3px}
+.optic>*{pointer-events:none;position:absolute;top:0;left:0}
+.optic-still{width:100%;height:100%;object-fit:contain;opacity:.79}
+.optic-glass{
+ border-radius:50%;background:radial-gradient(circle at 50% 55%,#203d67,#09162c);
+ outline:1.5px solid #cfeaff;box-shadow:0 0 0 4px #0b1a33,0 0 0 5px #78adffbd,0 9px 32px #03142d80
+}
+.optic:after{
+ content:'2×  /  Drag';position:absolute;left:1%;bottom:4px;color:var(--accent);padding:.24rem .43rem;
+ font:400 .7rem/1.4 var(--mono);border-radius:6px;background:var(--paper);pointer-events:none
+}
+#lens-panel{max-width:29rem;margin:.65rem auto 0}
+#lens-panel [role=group]{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#lens-panel button{
+ min-height:44px;min-width:0;overflow-wrap:anywhere;border:1px solid var(--line);
+ border-radius:11px;color:var(--sub);font-weight:600;font-size:.87rem
+}
+#lens-panel button:hover{background:var(--surface)}
+#lens-panel button[aria-pressed=true]{background:var(--lift);color:var(--accent);border-color:var(--accent)}
+#lens-panel p{padding:.72rem .2rem 0;line-height:1.5;font-size:.91rem;min-height:5.15rem}
+@container(max-width:323px){.optic:after{font-size:.63rem}}
+@media(max-width:760px){#lens-panel p{min-height:5.65rem;padding-bottom:.62rem}}
+@media(max-width:425px){
+ #lens-toggle{font-size:.81rem;margin-right:.25rem;padding:0 .65rem}
+ #scene-count{font-size:clamp(.61rem,2.75vw,.73rem);letter-spacing:.02em}
+ #lens-panel button{font-size:.79rem}
+}
+@media(max-width:302px){#lens-toggle span{display:none}}
+@media(max-width:343px){#lens-panel button{font-size:.72rem}}
+#viewer #exit-view:focus-visible{outline-offset:-2px}
+#viewer.inspecting .studio{pointer-events:none}
+.demo-index{display:none}
+@media(max-width:640px){
+ .demo-index{
+  position:relative;display:flex;align-items:center;max-width:272px;height:44px;margin:-2px auto -10px;
+ }
+ .demo-index button{position:relative;width:var(--segment);height:100%}
+ .demo-index button:before,.demo-index:after{
+  content:'';position:absolute;height:4px;left:4px;right:4px;top:calc(50% - 2px);
+  border-radius:3px;background:color-mix(in srgb,var(--accent) 25%,var(--line))
+ }
+ .demo-index:after{
+  width:var(--segment);left:0;right:auto;transform:translateX(calc(var(--step,0) * 100%));pointer-events:none;
+  background:linear-gradient(90deg,var(--accent),var(--gold)) center/ calc(100% - 8px) 100% no-repeat;
+  clip-path:inset(0 4px round 3px)
+ }
+ .demo-index button:focus-visible{outline-offset:-3px}
+ html:not(.still) .demo-index:after{transition:transform .25s cubic-bezier(.2,.75,.2,1)}
+}
+@media(prefers-reduced-motion:reduce){.demo-index:after{transition:none!important}}
+@media(forced-colors:active){.demo-index [aria-current]:before{border:2px solid Highlight}}
+/* Allow focus immediately when browser Back restores the fixed controls. */
+html:not(.still) #chapters.visible{transition-property:opacity,transform}
