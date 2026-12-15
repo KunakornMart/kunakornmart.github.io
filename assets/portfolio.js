@@ -453,8 +453,14 @@ function displayProject(entry, step=0) {
   clearCopy(copyRequest?.panel?.contains(document.activeElement));
   const focused=document.activeElement;
   const replacingFocus=info.contains(focused)||caseSwitch===focused||$('#project-art').contains(focused);
-  // A shortcut outside the gallery browses all projects without losing the reader's filter.
-  if(!step)projectSet=projectTrigger?.closest('.entry')&&!entry.hidden ? entries.filter(e=>!e.hidden) : entries;
+  // Stay in the collection a visitor opened without mutating the archive.
+  if(!step){
+    if(projectTrigger?.closest('.entry')&&!entry.hidden)projectSet=entries.filter(e=>!e.hidden);
+    else if(projectTrigger?.matches('.study-preview')||(!projectTrigger&&location.hash.startsWith('#demo-'))){
+      projectSet=$$('.study').map(card=>byID.get('p-'+card.dataset.example)).filter(item=>demoEntries.has(item));
+      if(!projectSet.includes(entry))projectSet=[...demoEntries];
+    }else projectSet=entries;
+  }
   projectIndex=projectSet.indexOf(entry);
   $('#project-position').textContent=String(projectIndex+1).padStart(2,'0')+' / '+String(projectSet.length).padStart(2,'0');
   pageButtons.forEach(b=>b.disabled=projectSet.length<2);
@@ -562,18 +568,22 @@ entries.forEach(entry => {
 function plainActivation(event){
   return !event.defaultPrevented&&event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey;
 }
-$$('.hero a[href="#projects"],#selected a[href="#projects"]').forEach(link=>{
+$$('.hero a[href="#projects"],#nav a[href="#projects"]:not(#demo-shortcut)').forEach(link=>{
   link.addEventListener('click',event=>{
     if(plainActivation(event)&&(category!=='All'||search.value))showEveryProject();
   });
 });
 $$('.job-links a,.ed-work,.hero a[href^="#p-"],#selected a[href^="#p-"]').forEach(link => {
-  if(!byID.has(link.hash.slice(1)))return;
+  const entry=byID.get(link.hash.slice(1));
+  if(!entry)return;
+  // Leave static fallback anchors in HTML, but make Copy Link and Open in
+  // New Tab point to the very same demo as a tap after enhancement.
+  if(link.hasAttribute('data-open-demo') && demoEntries.has(entry))link.hash=projectHash(entry,true);
   link.setAttribute('aria-haspopup', 'dialog');
   link.addEventListener('click', event => {
     if (!plainActivation(event)) return;
     event.preventDefault();
-    visitProject(byID.get(link.hash.slice(1)),link);
+    visitProject(entry,link);
   });
 });
 // Keep one browser history entry for the whole visit to the selected set.
@@ -870,6 +880,91 @@ function agentSphere(){
 const gentle = matchMedia('(prefers-reduced-motion: reduce)');
 const motionOff = () => gentle.matches || root.classList.contains('still');
 const agentButtons = $$('.agent-picks button'), agentNotes = $$('.agent-notes p');
+// Preserve native horizontal scrolling and link behavior. The paging buttons
+// address snap points, including the inset final card on a phone.
+;(() => {
+  const strip=$('#demo-strip'), cards=$$('.study',strip);
+  const [prev,next]=$$('.study-nav button'), range=$('.study-range');
+  $('#demo-heading span').textContent='Interactive demos';
+  let stops=[], pending=-1, draw=0, current=0;
+  function update(){
+    draw=0;
+    const x=strip.scrollLeft;
+    current=stops.reduce((best,n,i)=>Math.abs(n-x)<Math.abs(stops[best]-x)?i:best,0);
+    if(pending===current && Math.abs(stops[current]-x)<1)pending=-1;
+    const index=pending<0?current:pending;
+    const span=cards.length-stops.length;
+    const pad=n=>String(n).padStart(2,'0');
+    const label=pad(current+1)+(span?' – '+pad(current+span+1):'')+' / '+pad(cards.length);
+    strip.classList.toggle('strip-end',current===stops.length-1);
+    if(range.textContent!==label)range.textContent=label;
+    prev.setAttribute('aria-disabled',String(index===0));
+    next.setAttribute('aria-disabled',String(index===stops.length-1));
+  }
+  function measure(){
+    const edge=strip.scrollWidth-strip.clientWidth;
+    const step=cards[1].getBoundingClientRect().left-cards[0].getBoundingClientRect().left;
+    stops=cards.map((_,i)=>Math.min(edge,i*step)).filter((n,i,arr)=>!i||n-arr[i-1]>1);
+    pending=-1;
+    update();
+  }
+  function shift(direction){
+    const from=pending<0?current:pending;
+    const to=from+direction;
+    if(to<0||to>=stops.length)return;
+    pending=to;
+    strip.scrollTo({left:stops[to],behavior:motionOff()?'instant':'smooth'});
+    update();
+  }
+  prev.addEventListener('click',()=>shift(-1));
+  next.addEventListener('click',()=>shift(1));
+  strip.addEventListener('scroll',()=>{if(!draw)draw=requestAnimationFrame(update)},{passive:true});
+  for(const event of ['touchstart','pointerdown','wheel','scrollend']){
+    strip.addEventListener(event,()=>{pending=-1;update()},{passive:true});
+  }
+  strip.addEventListener('keydown',event=>{
+    if(event.altKey||event.metaKey||event.ctrlKey||event.shiftKey)return;
+    const card=event.target.closest('.study'), i=cards.indexOf(card);
+    if(i<0)return;
+    const targets={ArrowRight:i+1,ArrowLeft:i-1,Home:0,End:cards.length-1};
+    if(!(event.key in targets))return;
+    event.preventDefault();
+    const target=cards[targets[event.key]];
+    if(!target)return;
+    pending=-1;
+    const link=$(event.target.matches('.study-preview')?'.study-preview':'.study-case',target);
+    link.focus({preventScroll:true});
+    target.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+  });
+  measure();
+  if('ResizeObserver' in window){
+    const layout=new ResizeObserver(measure);
+    layout.observe(strip);layout.observe(cards[0]);
+  }else addEventListener('resize',measure);
+  // A short preview on arrival and when a pointer or keyboard returns.
+  const play=card=>{
+    if(!document.hidden&&!motionOff()&&!navigator.connection?.saveData&&!$('dialog[open]'))card.classList.add('study-playing');
+  };
+  const stop=card=>card.classList.remove('study-playing');
+  const arrivals='IntersectionObserver' in window ? new IntersectionObserver(records=>{
+    records.forEach(item=>{
+      if(item.intersectionRatio<.55)stop(item.target);
+      else play(item.target);
+    });
+  },{threshold:.55}) : null;
+  for(const card of cards){
+    arrivals?.observe(card);
+    card.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse')play(card)});
+    card.addEventListener('focusin',event=>{if(event.target.matches(':focus-visible'))play(card)});
+    card.addEventListener('animationend',event=>{if(event.animationName==='pass-signal')stop(card)});
+  }
+  const halt=()=>cards.forEach(stop);
+  addEventListener('mart-toggle',halt);
+  gentle.addEventListener('change',halt);
+  document.addEventListener('visibilitychange',halt);
+  dialog.addEventListener('beforetoggle',halt);
+})();
+
 function selectAgent(button) {
   agentButtons.forEach((item,index) => {
     item.setAttribute('aria-pressed',String(item === button));
@@ -995,9 +1090,15 @@ function startStudio() {
     iot:['Industrial IoT','On the flare gas project, I connected a field sensor to a dashboard. Operators could look back at readings across a shift before checking an alert.','Follow a sensor reading','p-flare'],
     vision:['CCTV pilot · Planning','I’m planning a computer vision pilot. The first tests will compare camera angles and lighting, then look at the events we miss and the alerts a reviewer can dismiss.','Read the pilot notes','field']
   };
+  let dial=0;
   function updateStory(name) {
     const [title,description,call,target]=details[name];
-    $('.stage-number').textContent=String(1+sequence.indexOf(name)).padStart(2,'0');
+    const position=sequence.indexOf(name);
+    $('.stage-number').textContent=String(1+position).padStart(2,'0');
+    // Use the nearest equivalent sector, including across the loop boundary.
+    const turn=sequence.length;
+    dial+=((position-dial)%turn+turn+3)%turn-3;
+    studio.style.setProperty('--dial',String(-298-100*dial));
     $('#scene-title').textContent=title;
     $('#scene-desc').textContent=description;
     related.hash=target;
@@ -1161,6 +1262,8 @@ function startStudio() {
   tour.addEventListener('click',()=>{
     if(staticOnly())return;
     if(cycling&&playing){selectScene(key);return}
+    // An explicit restart overrides hover until the pointer re-enters.
+    pointing=false;
     cycling=wanted=playing=true;
     choose(key);
   });
@@ -1599,12 +1702,28 @@ function startStudio() {
     pointer={id:event.pointerId,x:event.clientX,y:event.clientY,width:studio.getBoundingClientRect().width,start:frameIndex,moved:false};
     stopLoop();
   });
+  // Sample the latest pointer once per paint, before any style writes.
+  const glow=$('.field',studio), tracks=$('.tracks',studio);
+  let lightFrame=0, lightX=0, lightY=0;
+  function clearLight(){
+    cancelAnimationFrame(lightFrame);lightFrame=0;
+    glow.style.removeProperty('--gx');glow.style.removeProperty('--gy');
+    tracks.style.removeProperty('--ox');tracks.style.removeProperty('--oy');
+  }
+  function paintLight(){
+    lightFrame=0;
+    if(pointer||!visible()||staticOnly())return;
+    const rect=studio.getBoundingClientRect();
+    if(!rect.width||!rect.height)return;
+    const x=(lightX-rect.left)/rect.width-.5, y=(lightY-rect.top)/rect.height-.5;
+    glow.style.setProperty('--gx',x*20+'px');glow.style.setProperty('--gy',y*20+'px');
+    tracks.style.setProperty('--ox',x*16+'px');tracks.style.setProperty('--oy',y*12+'px');
+  }
+  for(const type of ['pointerleave','pointerdown','pointercancel'])studio.addEventListener(type,clearLight,{passive:true});
   studio.addEventListener('pointermove',event => {
-    if (!slow && !motionOff() && event.pointerType==='mouse' && !pointer) {
-      const box = studio.getBoundingClientRect();
-      const field=$('.field',studio);
-      field.style.setProperty('--gx', ((event.clientX-box.left)/box.width-.5)*20+'px');
-      field.style.setProperty('--gy', ((event.clientY-box.top)/box.height-.5)*20+'px');
+    if(!pointer && event.pointerType==='mouse' && !event.buttons && !slow && !motionOff()){
+      lightX=event.clientX;lightY=event.clientY;
+      if(!lightFrame)lightFrame=requestAnimationFrame(paintLight);
     }
     if (!pointer || !clip || event.pointerId!==pointer.id) return;
     const distance=event.clientX-pointer.x;
@@ -1635,7 +1754,7 @@ function startStudio() {
   }
   for (const type of ['pointerup','pointercancel','lostpointercapture']) studio.addEventListener(type,release);
   function visibilityChanged() {
-    if (!visible() || motionOff()) {finishBlend();clearSeek();}
+    if (!visible() || motionOff()) {finishBlend();clearSeek();clearLight();}
     if (!visible()) frames.clear();
     requestClip();
     sync();
@@ -2810,21 +2929,12 @@ studySheet.addEventListener('click',e=>{
   },{rootMargin:'0px 0px -8px'});
   for(const item of $$('main>.block,footer,.job-head,.ed-study,.ed-seal,.entries .entry,#certs .credential'))enter.observe(item);
 })();
-// Light follows the pointer on the stage without changing the model's drag plane.
+// Announce each change visually without delaying the next selection.
 ;(() => {
-  const scene=$('.studio'), label=$('.stage-caption'), first=$('.job .role-row'), tracks=$('.tracks',scene);
+  const scene=$('.studio'), label=$('.stage-caption'), first=$('.job .role-row');
   if('IntersectionObserver' in window)observeLatest(it=>first.classList.toggle('in-frame',it.isIntersecting)).observe(first);
   let motion;
-  const reset=()=>{tracks.style.removeProperty('--ox');tracks.style.removeProperty('--oy')};
-  scene.addEventListener('pointermove',e=>{
-    if(motionOff()||e.pointerType!=='mouse'||e.buttons)return;
-    const r=scene.getBoundingClientRect();
-    tracks.style.setProperty('--ox',((e.clientX-r.left)/r.width-.5)*16+'px');
-    tracks.style.setProperty('--oy',((e.clientY-r.top)/r.height-.5)*12+'px');
-  },{passive:true});
-  scene.addEventListener('pointerleave',reset);
-  scene.addEventListener('pointerdown',reset,{passive:true});
-  const stop=()=>{motion?.cancel();reset()};
+  const stop=()=>motion?.cancel();
   addEventListener('mart-toggle',stop);
   gentle.addEventListener('change',stop);
   new MutationObserver(()=>{
