@@ -692,7 +692,7 @@ html{background:var(--bg)}
 body{isolation:isolate;background:transparent}
 #sky{position:fixed;pointer-events:none;width:100%;height:100%;inset:0;z-index:-2;background:radial-gradient(ellipse 70% 90% at 82% 12%,#0a1e4666,transparent),radial-gradient(ellipse 90% 80% at 0 100%,#0c255431,transparent)}
 [data-theme=light] #sky{background:radial-gradient(ellipse 70% 90% at 82% 12%,#699dee1c,transparent)}
-#splash{--gold:#efc888;position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:radial-gradient(circle at 50% 45%,#143d89c9,transparent 34%),radial-gradient(ellipse at center,#071935ed,#030817fa 74%);cursor:pointer;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .38s,visibility .38s;color:#f3f8ff;overflow:hidden;backdrop-filter:blur(18px)}
+#splash{--gold:#efc888;position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:radial-gradient(circle at 50% 45%,#143d89c9,transparent 34%),radial-gradient(ellipse at center,#071935,#030817 74%);cursor:pointer;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s,visibility .22s;color:#f3f8ff;overflow:hidden}
 .opening #splash{visibility:visible;opacity:1;transition:none;pointer-events:auto;animation:splash-out 2.7s forwards}
 #splash:before{content:"";position:absolute;inset:0;background-image:radial-gradient(1px 1px at 13% 4%,#9bbaff,transparent),radial-gradient(1.4px 1.4px at 22% 84%,#acd8ff,transparent),radial-gradient(1px 1px at 34% 17%,#8eb6f5aa,transparent),radial-gradient(1.5px 1.5px at 70% 60%,#d5ecff99,transparent);background-size:151px 173px,227px 214px,116px 131px,269px 282px;mask-image:radial-gradient(#000,transparent 90%)}
 .insignia{position:relative;display:grid;place-items:center;width:clamp(184px,52vw,244px);aspect-ratio:1;perspective:590px;transform:translateY(-14%)}
@@ -725,7 +725,7 @@ body{isolation:isolate;background:transparent}
 @keyframes turn{0%{transform:scale(.45) rotateX(-20deg) rotateY(-300deg);opacity:0}18%{opacity:1}76%{transform:scale(1.025) rotateX(1deg) rotateY(11deg)}100%{transform:rotateY(0)}}
 @keyframes turn-right{to{transform:rotate(411deg)}}
 @keyframes charge{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@keyframes signature{from{opacity:0;letter-spacing:1em;transform:translateY(12px)}}
+@keyframes signature{from{opacity:0;transform:translateY(8px)}}
 @keyframes rise{from{transform:scale(.6) rotate(-120deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
 @media(prefers-reduced-motion:reduce){#replay,#splash{display:none!important}}
 html.still{scroll-behavior:auto}
@@ -2199,6 +2199,7 @@ html.still #awards .ed-seal,html.still #certs .proof-thumb{transform:none}
 @font-face{font-family:TokenThai;src:url(fonts/thai.woff?v=2) format("woff");font-style:normal;font-weight:700;font-display:swap}
 
 [data-art="robot"]{background-image:url("motion/arm-poster.webp")}
+@media(max-width:600px){[data-art="robot"]{background-image:url("motion/small/arm-poster.webp")}}
 
 /* Unequal repeat lengths scatter three densities of starlight. This surface
    never animates. The tiny foreground stars alone pulse over the hero. */
@@ -2379,6 +2380,7 @@ dialog[open]{overscroll-behavior:contain}
 }
 @media(max-width:760px){
  .boot:not(.ready) #menu{display:grid;visibility:hidden}
+ .boot:not(.ready) .head nav{display:none}
  .hero{padding-top:clamp(1.6rem,6vw,2.5rem);padding-bottom:1.95rem;gap:.48rem}
  .hero .intro{width:100%}
  .hero #name{font-size:clamp(2.6rem,14.55vw,5.18rem);margin:.15em 0 .28em -.042em}
@@ -2717,4 +2719,93 @@ html:not(.ready.cases-ready) :is(.case-prompt,.a17 button,.a17-tools,.a17-cases)
  .hero .visual .dock{margin-top:.22rem}
  .hero .visual .studio{aspect-ratio:1.36}
  .hero .intro .profiles{margin-top:.2rem}
+}
+
+/* Only empty space in the mobile dialog header accepts a pull. */
+#project .sheet-grip{display:none}
+@media(max-width:760px){
+ #project .dialog-top:has(.sheet-grip):not(:has(.copy-panel)){padding-block:22px 7px}
+ #project .dialog-top>.inline{position:relative;z-index:1}
+ #project .dialog-top:not(:has(.copy-panel))>.sheet-grip{
+  display:block;position:absolute;inset:0;touch-action:pan-x pinch-zoom;
+  -webkit-user-select:none;user-select:none;cursor:grab
+ }
+ #project .sheet-grip::before{
+  content:"";position:absolute;left:50%;top:9px;width:42px;height:4px;
+  border-radius:5px;background:var(--muted);opacity:.65;transform:translateX(-50%)
+ }
+ #project.pulling .sheet-grip{cursor:grabbing}
+ #project.pulling .sheet-grip::before{opacity:1;background:var(--accent);transform:translateX(-50%) scaleX(1.18)}
+}
+@media(max-width:760px) and (max-height:480px){
+ #project .dialog-top:has(.sheet-grip):not(:has(.copy-panel)){padding-block:16px 4px}
+ #project .sheet-grip::before{top:6px}
+}
+
+/* Skip a full-screen backdrop blur. The emblem still has a longer manual replay. */
+.opening:not(.intro-replay) :is(.launch,.coin,.halo){animation-duration:.64s}
+.opening:not(.intro-replay) .trail:before{animation-duration:.62s}
+.opening:not(.intro-replay) .signature{animation-duration:.38s;animation-delay:.11s}
+#proof-view[aria-busy=true]::before{
+ content:"";position:absolute;inset:0;pointer-events:none;opacity:.6;
+ background:var(--preview) center / contain no-repeat
+}
+#proof-view[aria-busy=true] img{opacity:0}
+#proof-view[aria-busy=true]:after{box-shadow:0 0 0 6px #07142edd;background:#07142edd}
+.hero .studio{touch-action:pan-y pinch-zoom}
+.case-stage{position:relative}
+#case-switch:not([hidden]){
+ display:inline-flex;align-items:center;justify-content:center;gap:.46rem;
+ min-height:44px;padding:0 1rem;font-size:.9rem;font-weight:680;line-height:1.25;
+ border-radius:999px;border:1px solid #b5d4ff80;background:#06132cec;color:#f5f9ff;
+ box-shadow:0 5px 18px #020a1e38
+}
+#case-switch .icon{width:17px;height:17px;color:#9ecaFF}
+#project:not(.demo-view) #case-switch{position:absolute;bottom:12px;right:12px;z-index:2}
+#project:not(.demo-view) #case-switch .icon+svg,
+#project.demo-view #case-switch svg:first-child{display:none}
+#project.demo-view #case-switch{
+ color:var(--accent);background:transparent;box-shadow:none;border:0;
+ margin:-.5rem 0 .22rem -.32rem;padding:0 .32rem
+}
+#project.demo-view #case-switch .icon{color:inherit}
+#project.demo-view :is(#project-art,#project-tag),
+#project.demo-view #project-info>.info>:not(.demo-content){display:none}
+#project.demo-view #project-info>.info>.demo-content{margin-block:.9rem 0}
+#project.demo-view .dialog-body{padding-bottom:calc(1.1rem + env(safe-area-inset-bottom))}
+#project.demo-view #project-name{font-size:clamp(1.26rem,5.45vw,1.9rem)}
+.tile-meta .demo-hint{
+ display:inline-flex;align-items:center;gap:.34rem;color:var(--accent);
+ letter-spacing:.03em;font:inherit;text-transform:uppercase
+}
+.tile-meta .demo-hint:before{content:"";border-block:4px solid transparent;border-left:6px solid currentColor;margin-left:.18rem}
+@media(hover:hover){
+ #project #case-switch:not([hidden]):hover{background:var(--btn);color:white}
+ #project #case-switch:hover .icon{color:inherit}
+ #project.demo-view #case-switch:not([hidden]):hover{background:var(--lift);color:var(--fg)}
+}
+@media(max-width:760px){
+ #archive .filter-row:before{backdrop-filter:none;background:var(--bg)}
+ dialog::backdrop{backdrop-filter:none;background:#000613da}
+ #project.demo-view #project-info>.info>.demo-content{margin-block-start:.65rem}
+ #project.demo-view #project-name{font-size:1.32rem}
+ #project.demo-view #case-switch{margin-block:-.42rem .1rem}
+ #project.demo-view .a17{padding:.75rem}
+ #project.demo-view .a17-cases{margin-block:.65rem}
+ #project.demo-view .a17-verdict{margin-block:.68rem}
+ #project.demo-view .a17-tools{margin-top:.62rem}
+}
+@media(max-height:525px) and (orientation:landscape) and (min-width:550px){
+ #project:not(.demo-view) #case-switch{position:static;margin-bottom:.6rem}
+}
+@media(max-width:760px) and (min-width:350px){
+ .hero .visual .studio.can-browse .stage-caption:after{
+  content:'↔ Swipe';display:inline-block;font-size:.69rem;padding-left:.7rem;margin-left:.26rem
+ }
+}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.still) #case-switch{transition:transform .17s,background-color .17s}
+ html:not(.still) #case-switch:active{transform:scale(.96)}
+ html:not(.still) #proof-view:not([aria-busy]) img{animation:proof-in .18s ease-out}
+ @keyframes proof-in{from{opacity:.72}}
 }

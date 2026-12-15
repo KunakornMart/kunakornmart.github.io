@@ -354,10 +354,40 @@ filterProjects();
 let projectSet=[], projectIndex=0, directEntry;
 let copyRequest;
 const pageButtons=$$('#project-nav button');
+const caseSwitch=$('#case-switch');
+const demoSelector='.a17,.route-sample,[data-demo="words"],.signal-demo,.plc-trace';
+for (const [index,entry] of entries.entries()) {
+  if(!$(demoSelector,entry))continue;
+  for(const word of ['demo','demos','interactive','เดโม'])projectIndexTerms[index].words.add(word);
+  const hint=document.createElement('span');
+  hint.className='demo-hint';
+  hint.textContent='Demo';
+  $('.tile-meta .micro',entry).append(hint);
+}
+// The same controls serve the full case and the compact demo. Changing views
+// preserves the visitor’s inputs and never creates a second Back step.
+function setCaseView(focusDemo,animate=false){
+  const demo=$(demoSelector,info);
+  const active=!!demo&&focusDemo;
+  demo?.classList.add('demo-content');
+  caseSwitch.hidden=!demo;
+  dialog.classList.toggle('demo-view',active);
+  $('span',caseSwitch).textContent=active?'Full project':'Try demo';
+  dialog.scrollTop=0;
+  if(animate&&!motionOff()){
+    const target=active?demo:$('#project-art');
+    target.animate?.([{opacity:.6,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:210,easing:'ease-out'});
+  }
+}
+caseSwitch.addEventListener('click',()=>{
+  const demo=!dialog.classList.contains('demo-view');
+  setCaseView(demo,true);
+  history.replaceState({...history.state,demo},'',location.href);
+});
 function displayProject(entry, step=0) {
   clearCopy(copyRequest?.panel?.contains(document.activeElement));
   const focused=document.activeElement;
-  const replacingFocus=info.contains(focused)||$('#project-art').contains(focused);
+  const replacingFocus=info.contains(focused)||caseSwitch===focused||$('#project-art').contains(focused);
   // A shortcut outside the gallery browses all projects without losing the reader's filter.
   if(!step)projectSet=projectTrigger?.closest('.entry')&&!entry.hidden ? entries.filter(e=>!e.hidden) : entries;
   projectIndex=projectSet.indexOf(entry);
@@ -394,6 +424,7 @@ function displayProject(entry, step=0) {
     stages.forEach((button, i) => button.addEventListener('click', () => activate(i)));
     activate(0);
   }
+  setCaseView(!!history.state?.demo);
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
   if(!step)$('#close').focus({preventScroll:true});
@@ -437,7 +468,7 @@ function visitProject(entry, trigger=document.activeElement) {
   rememberView(trigger);
   directEntry=null;
   projectTrigger=trigger;
-  if (location.hash !== '#' + entry.id) history.pushState({project:entry.id}, '', '#' + entry.id);
+  if (location.hash !== '#' + entry.id) history.pushState({project:entry.id,demo:trigger.hasAttribute('data-open-demo')}, '', '#' + entry.id);
   displayProject(entry);
 }
 function closeProject() {
@@ -791,18 +822,32 @@ $$('.notes a').forEach(link => {
   });
 });
 
-let progressPending = false;
+// One viewport snapshot per frame for the reading line, chapter rail and gallery.
+// Timelines use document coordinates. Re-measure after layout changes only.
 const progress = $('.reading-progress'), careers = $$('.career');
-function updateProgress() {
+const scrollViews = [];
+let progressPending = false, careerBounds, lastScrollY = scrollY, lastScrollAt = 0, fastUntil = 0;
+function updateProgress(now) {
   progressPending = false;
-  const height = root.scrollHeight - window.innerHeight;
-  const scroll=window.scrollY, point=window.innerHeight*.82;
-  const positions=careers.map(career=>career.getBoundingClientRect());
-  progress.style.transform = 'scaleX(' + (height > 0 ? Math.min(1, Math.max(0, scroll/height)) : 0) + ')';
-  positions.forEach((bounds,i)=>{
-    const amount=Math.min(1,Math.max(0,(point-bounds.top)/bounds.height));
-    careers[i].style.setProperty('--line-draw',amount);
-  });
+  const y = window.scrollY, vh = innerHeight, height = root.scrollHeight - vh;
+  if (Math.abs(y - lastScrollY) > Math.max(6, (now - lastScrollAt) * .6)) fastUntil = now + 110;
+  lastScrollY = y;
+  lastScrollAt = now;
+  if (!careerBounds || !('ResizeObserver' in window)) {
+    careerBounds = careers.map(career => {
+      const rect = career.getBoundingClientRect();
+      return {career, top: rect.top + y, height: Math.max(1,rect.height)};
+    });
+  }
+  for (const render of scrollViews) render(y, vh, height);
+  progress.style.transform = 'scaleX(' + (height > 0 ? Math.min(1, Math.max(0, y/height)) : 0) + ')';
+  const point = y + vh * .82;
+  for (const bounds of careerBounds) {
+    const amount = Math.min(1, Math.max(0, (point - bounds.top)/bounds.height));
+    if (bounds.amount === amount) continue;
+    bounds.career.style.setProperty('--line-draw',amount);
+    bounds.amount = amount;
+  }
 }
 function trackReading() {
   if (progressPending) return;
@@ -810,8 +855,15 @@ function trackReading() {
   requestAnimationFrame(updateProgress);
 }
 addEventListener('scroll',trackReading,{passive:true});
-addEventListener('resize',trackReading);
-if ('ResizeObserver' in window) new ResizeObserver(trackReading).observe(document.body);
+function refreshReading() {
+  careerBounds = null;
+  trackReading();
+}
+addEventListener('resize',refreshReading);
+if ('ResizeObserver' in window) {
+  const observer = new ResizeObserver(refreshReading);
+  for (const el of [document.body, ...careers]) observer.observe(el);
+}
 trackReading();
 if ('IntersectionObserver' in window) {
   const reveal = new IntersectionObserver(items => {
@@ -954,10 +1006,11 @@ function startStudio() {
 
   const assets = $('#clips');
   const stills = JSON.parse($('#posters').textContent);
-  const imageURL = data => data.startsWith('assets/') ? data : 'data:image/webp;base64,' + data;
-  const posterURL = name => stills[name] ? 'url("'+imageURL(stills[name])+'")' : '';
-  const slow=Boolean(navigator.connection?.saveData || /(^|-)2g$/.test(navigator.connection?.effectiveType || ''));
   const narrow=matchMedia('(max-width: 600px)');
+  const posterPath=name=>narrow.matches ? stills[name]?.replace('/motion/','/motion/small/') : stills[name];
+  const imageURL = data => data.startsWith('assets/') ? data : 'data:image/webp;base64,' + data;
+  const posterURL = name => stills[name] ? 'url("'+imageURL(posterPath(name))+'")' : '';
+  const slow=Boolean(navigator.connection?.saveData || /(^|-)2g$/.test(navigator.connection?.effectiveType || ''));
   const compact=()=>narrow.matches || slow;
   const staticOnly=()=>motionOff() || !!navigator.connection?.saveData;
   $$('.notes details').forEach((note,i) => {
@@ -989,7 +1042,12 @@ function startStudio() {
       return {procedural:true,rect:[0,0,w,Math.round(w*15/16)],frames:{length:270}};
     }
     const file=name==='core'?(compact()?'portable':'die'):name==='stack'?'rack':name;
-    const res=await fetch(assets.dataset.path+file+'.js',{signal});
+    // The AI die already has a compact export. All other rendered sequences
+    // keep their original timing and crop coordinates at a lower pixel count.
+    const path=assets.dataset.path;
+    const small=compact()&&name!=='core';
+    let res=await fetch(path+(small?'small/':'')+file+'.js',{signal});
+    if(small&&res.status===404&&!signal.aborted)res=await fetch(path+file+'.js',{signal});
     if(!res.ok)throw new Error('Scene unavailable');
     // The published files contain a single assignment. Read the JSON portion
     // as data, never execute or retain a compiled multi-megabyte script.
@@ -1116,7 +1174,7 @@ function startStudio() {
   model.before(light,art,ghost,meter);
   art.append(model,wrap);
   let transitions=[], side=1, poster;
-  const getPoster=()=>poster??=decode(stills[key]);
+  const getPoster=()=>poster??=decode(posterPath(key));
   function cancelBlend(){
     for(const animation of transitions){
       animation.onfinish=null;
@@ -1270,6 +1328,7 @@ function startStudio() {
     toggleMotion.title=label;
     toggleMotion.setAttribute('aria-label',label);
     studio.classList.toggle('playing',running()&&visible());
+    studio.classList.toggle('can-browse',!clip||!intent);
   }
   function stopLoop(){
     cancelAnimationFrame(raf);raf=0;lastTime=0;
@@ -1366,7 +1425,14 @@ function startStudio() {
       clip=data;
       canvas.width=background?.naturalWidth||data.rect[2];
       canvas.height=background?.naturalHeight||data.rect[3];
-      if(background)ctx.drawImage(background,0,0);
+      if(background){
+        ctx.drawImage(background,0,0);
+        // Cropped sequences are authored against 768 × 720. Snap both edges to
+        // the poster grid to keep the seam steady even when screen size changes.
+        const [x,y,w,h]=data.rect;
+        const sx=v=>Math.round(v*canvas.width/768), sy=v=>Math.round(v*canvas.height/720);
+        data.rect=[sx(x),sy(y),sx(x+w)-sx(x),sy(y+h)-sy(y)];
+      }
       studio.classList.add('motion-ready');
       studio.setAttribute('role','slider');
       studio.setAttribute('aria-label',described[key]+' Drag or use the arrow keys to scrub.');
@@ -1427,8 +1493,19 @@ function startStudio() {
     if(failure){choose(key,true);return}
     requestClip();sync();
   }
+  // Swipe stills without opting into a download. A playing model keeps its
+  // left/right frame scrubber. Vertical gestures and pinch stay with the page.
+  let swallowTapUntil=0;
+  const canBrowse=()=>!viewer.open && (!clip||!intent) && !pointer;
+  swipeAcross(studio,delta=>{
+    swallowTapUntil=performance.now()+420;
+    manual();
+    choose(sequence[(sequence.indexOf(key)+delta+sequence.length)%sequence.length]);
+  },canBrowse);
   studio.addEventListener('click',()=>{
-    if(clip||staticOnly())return;
+    if(performance.now()<swallowTapUntil||staticOnly())return;
+    if(clip?.procedural&&!intent){selectScene(key);return}
+    if(clip)return;
     if(cycling && playing)selectScene(key);
     else togglePlay();
   });
@@ -1445,6 +1522,7 @@ function startStudio() {
   });
   studio.addEventListener('pointerdown',event => {
     if (!clip || staticOnly() || !event.isPrimary || event.button!==0) return;
+    if (event.pointerType==='touch' && canBrowse()) return;
     studio.setPointerCapture(event.pointerId);
     pointer={id:event.pointerId,x:event.clientX,y:event.clientY,width:studio.getBoundingClientRect().width,start:frameIndex,moved:false};
     stopLoop();
@@ -1791,6 +1869,9 @@ studySheet.addEventListener('click',e=>{
       action.textContent=item.original.endsWith('.pdf')?'Download PDF':'Download image';
     }
     fit();pane.replaceChildren();
+    // Keep the local thumbnail visible while the original decodes.
+    const preview=item.trigger?.querySelector(item.kind==='Badge'?'img.badge':'img');
+    pane.style.setProperty('--preview',preview?'url("'+preview.src+'")':'none');
     zoom.hidden=!item.path;zoom.disabled=true;
     pane.classList.toggle('proof-badge',badge);
     function note(text){
@@ -2322,17 +2403,18 @@ studySheet.addEventListener('click',e=>{
     }
     tile.classList.remove('k-live');
     cards.set(tile,{img,canvas:frame.querySelector('canvas'),draw:scenes[key]});
+    if(!img.complete)img.addEventListener('load',()=>{if(visible.has(tile))update()},{once:true});
     io.observe(tile);
   }
 
   let raf=0,last=0,elapsed=0;
   const active=[];
   function tick(now){
-    if(now-last>=1000/25){
-      elapsed+=Math.min(80,now-last)*.001;last=now;
+    // Keep CSS drift fluid while fast swipes leave less time for canvas accents.
+    if(now-last>=(now<fastUntil ? 80 : 40)){
+      elapsed+=Math.min(100,now-last)*.001;last=now;
       for(const card of active){
-        if(!card.img.complete||!card.img.naturalWidth)continue;
-        const p=card.canvas.getContext('2d');
+        const p=card.context ??= card.canvas.getContext('2d');
         if(!p)continue;
         p.clearRect(0,0,W,H);p.lineCap='round';p.lineJoin='round';
         card.draw(p,elapsed);
@@ -2348,7 +2430,7 @@ studySheet.addEventListener('click',e=>{
       const run=playing&&(!modal||modal.contains(tile))&&!tile.closest('[inert]');
       tile.classList.toggle('k-live',run);
       const card=cards.get(tile);
-      if(run&&card?.canvas)active.push(card);
+      if(run&&card?.canvas&&card.img.complete&&card.img.naturalWidth)active.push(card);
     }
     if(active.length&&!raf){last=0;raf=requestAnimationFrame(tick)}
     else if(!active.length&&raf){cancelAnimationFrame(raf);raf=0}
@@ -2484,7 +2566,7 @@ studySheet.addEventListener('click',e=>{
   const rail=$('#chapters'), jump=$('#jump'), activeName=$('#active-name'), ring=$('#distance');
   const links=$$('#chapter-list a'), sections=links.map(a=>$(a.hash));
   const compact=matchMedia('(max-width:1130px), (max-height:519px)');
-  let active=-1, previous=scrollY, hideTimer, offsets=[], dirty=true, requested=false;
+  let active=-1, previous=scrollY, hideTimer, offsets=[], dirty=true;
   rail.hidden=false;
   let navigating=false, navigationEnd;
   // Let native anchors manage history and focus. On long jumps, reveal the
@@ -2519,15 +2601,14 @@ studySheet.addEventListener('click',e=>{
       links[Math.max(0,active)].focus({preventScroll:true});
     }
   }
-  function update(){
-    requested=false;
-    const y=Math.max(0,scrollY), limit=Math.max(1,root.scrollHeight-innerHeight);
+  function update(scroll, vh, height){
+    const y=Math.max(0,scroll), limit=Math.max(1,height);
     if(dirty){
-      offsets=sections.map(s=>s.getBoundingClientRect().top+y);
+      offsets=sections.map(s=>s.getBoundingClientRect().top+scroll);
       dirty=false;
     }
     let index=0;
-    while(index+1<offsets.length && y+innerHeight*.32>=offsets[index+1])index++;
+    while(index+1<offsets.length && y+vh*.32>=offsets[index+1])index++;
     if(y>=limit-8)index=links.length-1;
     if(active!==index){
       if(active!==-1)links[active].removeAttribute('aria-current');
@@ -2547,10 +2628,7 @@ studySheet.addEventListener('click',e=>{
     }
     if(delta>10 || delta < -6)previous=y;
   }
-  function schedule(){
-    if(!requested){requested=true;requestAnimationFrame(update)}
-  }
-  const measure=()=>{dirty=true;schedule()};
+  const measure=()=>{dirty=true;refreshReading()};
   jump.addEventListener('click',()=>{
     expand(!rail.classList.contains('expanded'));
     show(true);
@@ -2571,33 +2649,32 @@ studySheet.addEventListener('click',e=>{
     document.addEventListener(type,e=>{if(!rail.contains(e.target))dismiss()});
   }
   rail.addEventListener('focusout',()=>requestAnimationFrame(()=>{
-    if(!rail.contains(document.activeElement)){dismiss();schedule()}
+    if(!rail.contains(document.activeElement)){dismiss();trackReading()}
   }));
   compact.addEventListener('change',()=>{expand(false);show(false);previous=scrollY;measure()});
-  addEventListener('scroll',schedule,{passive:true});
+  scrollViews.push(update);
   addEventListener('resize',measure,{passive:true});
   if('ResizeObserver' in window){
     const observer=new ResizeObserver(measure);
     sections.forEach(s=>observer.observe(s));
   }
-  schedule();
+  trackReading();
 })();
 
 // The strip only measures the visible single-column gallery after a layout change.
 ;(() => {
   const bar=$('#filmstrip'), list=$('.entries'), single=matchMedia('(max-width:680px)');
-  let positions=[], pending=false, changed=true, active=-1, visible=false;
-  function draw(){
-    pending=false;
+  let positions=[], changed=true, active=-1, visible=false;
+  function draw(y, vh){
     if(!single.matches||!visible||archive.dataset.layout==='reel')return;
     if(changed){
       changed=false;
       const cards=entries.filter(el=>!el.hidden);
-      positions=cards.map(el=>el.getBoundingClientRect().top+scrollY);
+      positions=cards.map(el=>el.getBoundingClientRect().top+y);
       active=-1;
       bar.replaceChildren(...cards.map(()=>document.createElement('span')));
     }
-    const cursor=scrollY+innerHeight*.44;
+    const cursor=y+vh*.44;
     let index=0;
     while(index<positions.length-1 && positions[index+1]<=cursor)index++;
     if(index!==active){
@@ -2605,14 +2682,14 @@ studySheet.addEventListener('click',e=>{
       Array.from(bar.children).forEach((el,i)=>el.className=i<index?'past-project':i===index?'here':'');
     }
   }
-  const queue=()=>{if(!pending && single.matches && visible){pending=true;requestAnimationFrame(draw)}};
+  const queue=()=>{if(single.matches && visible)trackReading()};
   const refresh=()=>{changed=true;queue()};
   new MutationObserver(refresh).observe($('#count'),{childList:true});
   if('IntersectionObserver' in window){
     new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(visible)refresh()},{rootMargin:'200px'}).observe(archive);
   }else visible=true;
   if('ResizeObserver' in window)new ResizeObserver(refresh).observe(document.body);
-  addEventListener('scroll',queue,{passive:true});
+  scrollViews.push(draw);
   addEventListener('resize',refresh,{passive:true});
   single.addEventListener('change',refresh);
   queue();
@@ -3008,3 +3085,88 @@ studySheet.addEventListener('click',e=>{
 })();
 
 startStudio();
+
+// Drag the mobile sheet by its header. The close button and Escape still own
+// keyboard dismissal, and closeProject owns history and focus restoration.
+;(()=>{
+  if(!window.PointerEvent || !CSS.supports('selector(:has(*))'))return;
+  const mobile=matchMedia('(max-width:760px)');
+  const head=$('.dialog-top',dialog), grip=document.createElement('span');
+  grip.className='sheet-grip';
+  grip.setAttribute('aria-hidden','true');
+  head.prepend(grip);
+  const enabled=()=>mobile.matches && dialog.open && !$('.copy-panel',head) && !(window.visualViewport?.scale>1);
+  let pull, settle, gripWidth, gripHeight;
+  const viewportChanged=()=>innerWidth!==gripWidth || innerHeight!==gripHeight;
+  function clearPull(){
+    const old=pull;
+    pull=null;
+    if(!old)return;
+    if(grip.hasPointerCapture(old.id))grip.releasePointerCapture(old.id);
+    dialog.classList.remove('pulling');
+    dialog.style.removeProperty('transform');
+  }
+  function reset(){
+    clearPull();
+    settle?.cancel();
+    settle=null;
+  }
+  // Never let a delayed dismissal close a different project or a copy panel.
+  const changed=new MutationObserver(reset);
+  changed.observe(head,{childList:true});
+  changed.observe(info,{childList:true});
+  changed.observe(dialog,{attributes:true,attributeFilter:['open']});
+  dialog.addEventListener('keydown',reset,true);
+  dialog.addEventListener('pointerdown',reset,true);
+  for(const name of ['blur','mart-toggle','pagehide'])window.addEventListener(name,reset);
+  // Rotation may queue a resize event that arrives after the next drag began.
+  // Only cancel a gesture if its actual viewport changed.
+  window.addEventListener('resize',()=>{
+    if((pull || settle) && viewportChanged())reset();
+  });
+  document.addEventListener('visibilitychange',reset);
+  gentle.addEventListener?.('change',reset);
+  grip.addEventListener('pointerdown',e=>{
+    if(!enabled() || e.button!==0 || !e.isPrimary)return;
+    e.preventDefault();
+    gripWidth=innerWidth;
+    gripHeight=innerHeight;
+    pull={id:e.pointerId,x:e.clientX,y:e.clientY,height:dialog.offsetHeight,dy:0};
+    if(e.isTrusted)grip.setPointerCapture(e.pointerId);
+  });
+  grip.addEventListener('pointermove',e=>{
+    if(pull?.id!==e.pointerId)return;
+    const dy=e.clientY-pull.y, dx=Math.abs(e.clientX-pull.x);
+    if(!pull.dy){
+      if(Math.max(dx,Math.abs(dy))<6)return;
+      if(dy<=dx)return reset();
+      dialog.classList.add('pulling');
+    }
+    pull.dy=Math.max(0,dy);
+    if(!motionOff())dialog.style.transform='translate3d(0,'+pull.dy+'px,0)';
+  });
+  for(const name of ['pointercancel','lostpointercapture']){
+    grip.addEventListener(name,e=>{if(pull?.id===e.pointerId)reset()});
+  }
+  grip.addEventListener('pointerup',e=>{
+    if(pull?.id!==e.pointerId)return;
+    const {dy,height,y}=pull;
+    clearPull();
+    if(!dy || !enabled() || viewportChanged())return;
+    const dismiss=e.clientY-y>=Math.max(56,Math.min(112,height*.16));
+    if(motionOff() || !dialog.animate){
+      if(dismiss)closeProject();
+      return;
+    }
+    const slide=dialog.animate([
+      {transform:'translateY('+dy+'px)'},
+      {transform:'translateY('+(dismiss?height:0)+'px)'}
+    ],{duration:dismiss?165:195,easing:dismiss?'ease-in':'cubic-bezier(.2,.75,.25,1)',fill:'forwards'});
+    settle=slide;
+    slide.onfinish=()=>{
+      if(settle!==slide)return;
+      reset();
+      if(dismiss && enabled() && !viewportChanged())closeProject();
+    };
+  });
+})();
