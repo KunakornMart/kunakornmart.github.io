@@ -69,6 +69,7 @@ const wfProjects = {
 
 // Original 24-unit line drawings. Each separates a moving part from the housing.
 const wfMarks = {
+  arm: ['M4 21h11M6 20l1-5h5l1 5M7 15 4 7m8 8-3-8M8 3l10 3M9 8l7 2m3 0v3m-2 4-1-2 3-2 3 2-1 2','M9.3 5.6a2.8 2.8 0 1 1-5.6 0 2.8 2.8 0 1 1 5.6 0M21 8a2.3 2.3 0 1 1-4.6 0 2.3 2.3 0 1 1 4.6 0'],
   match: ['M12 3H5a2 2 0 0 0-2 2v11M6 7h5M6 10h2M12 9h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2v-4', 'm11 15 2.5 2.5L18 13'],
   tokens: ['M6 4H3v16h3M18 4h3v16h-3M12 5v14', 'M6 9h3m-3 5h2m7-5h3m-3 5h3'],
   flame: ['M8 20c-7-5 0-9 0-13l2 2c2-2 3-5 2-7 7 4 4 10 7 9 2 4 0 8-3 9', 'M12 12c0 3-3 4-3 6.5a3 3 0 0 0 6 0c0-2.5-2-4.5-3-6.5Z'],
@@ -143,12 +144,37 @@ function renderFlow(entry, container) {
   ).join('');
   container.innerHTML = `
     <div class="wf-chart wf-${tone}">
+      <button type="button" class="wf-case" aria-expanded="false" aria-controls="wf-sample">
+        ${wfDraw('fork')}<span>Trace a case</span>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg>
+      </button>
+      <div id="wf-sample" hidden><small>Fictional case</small><span></span></div>
       <ol role="tablist" aria-label="Workflow steps">${tabs}</ol>
       <div class="wf-notes">${notes}</div>
     </div>`;
 
   const buttons = container.querySelectorAll('[role="tab"]');
   const panels = container.querySelectorAll('[role="tabpanel"]');
+  const toggle=container.querySelector('.wf-case');
+  let trace;
+  toggle.addEventListener('click',async()=>{
+    if(toggle.hasAttribute('aria-busy'))return;
+    if(trace){trace.flip();return}
+    toggle.setAttribute('aria-busy','true');
+    const label=toggle.querySelector('span');
+    label.textContent='Loading case…';
+    try{
+      const {caseTrace}=await import('./traces.js?v=a22e766ba');
+      if(!toggle.closest('dialog[open]'))return;
+      trace=caseTrace(entry.id,toggle.parentElement,toggle,buttons,panels);
+      trace.flip();
+    }catch{
+      label.textContent='Case unavailable';
+      toggle.disabled=true;
+    }finally{
+      toggle.removeAttribute('aria-busy');
+    }
+  });
   function select(index) {
     buttons.forEach((button, i) => {
       button.setAttribute('aria-selected', String(i === index));
@@ -157,6 +183,7 @@ function renderFlow(entry, container) {
       panels[i].tabIndex = i === index ? 0 : -1;
     });
     container.style.setProperty('--wf-step', index);
+    trace?.see(index);
   }
   buttons.forEach((button, i) => {
     button.addEventListener('click', () => select(i));
@@ -1167,6 +1194,7 @@ function startStudio() {
     studio.style.setProperty('--dial',String(-298-100*dial));
     $('#scene-title').textContent=title;
     $('#scene-desc').textContent=description;
+    $('.rig-entry',viewer).hidden=name!=='arm';
     related.hash=target;
     $('span',related).textContent=call;
     $('#scene-count').textContent='3D study  /  0'+(sequence.indexOf(name)+1)+' of 07';
@@ -1278,6 +1306,14 @@ function startStudio() {
     if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeViewer();
   });
   window.addEventListener('popstate',e=>restoreViewer(e.state));
+  $('.rig-entry',viewer).addEventListener('click',e=>{
+    if(!plainActivation(e))return;
+    e.preventDefault();
+    leaveScene(false);
+    lastSheetTrigger=trigger;
+    history.replaceState({sheet:robotLab.id},'','#robot-lab');
+    robotLab.showModal();
+  });
   // Replace the viewer entry with its destination. Back then returns directly
   // to the original button and scroll position, even from a field illustration.
   related.addEventListener('click',e=>{
@@ -2066,7 +2102,7 @@ function credentialName(a){return ($('b',a)?.textContent||$(':scope > span:nth-c
 
 // Education and evidence are temporary views. Back closes the top view without losing the page position.
 const finder=$('#finder');
-const studySheet=$('#studies'), evidence=$('#evidence');
+const studySheet=$('#studies'), evidence=$('#evidence'), robotLab=$('#robot-lab');
 let lastSheetTrigger=null;
 function openSheet(sheet, trigger){
   if(sheet.open)return;
@@ -2086,7 +2122,7 @@ function closeSheet(sheet){
   sheet.close();
   if(history.state?.sheet===sheet.id)history.back();
 }
-for(const sheet of [studySheet,evidence,finder]){
+for(const sheet of [studySheet,evidence,finder,robotLab]){
   $('[data-dismiss]',sheet).addEventListener('click',()=>closeSheet(sheet));
   sheet.addEventListener('cancel',e=>{e.preventDefault();closeSheet(sheet)});
   sheet.addEventListener('click',e=>{
@@ -2096,7 +2132,7 @@ for(const sheet of [studySheet,evidence,finder]){
   });
 }
 addEventListener('popstate',e=>{
-  for(const sheet of [studySheet,evidence,finder]){
+  for(const sheet of [studySheet,evidence,finder,robotLab]){
     if(sheet.open&&e.state?.sheet!==sheet.id)sheet.close();
     if(!sheet.open&&e.state?.sheet===sheet.id){
       lastSheetTrigger=document.activeElement;
@@ -2359,12 +2395,19 @@ studySheet.addEventListener('click',e=>{
     p.save();p.translate(0,145);p.scale(1,.135);block(90,0,340,320,0,base);p.restore();
     p.strokeStyle=lines;p.lineWidth=.9;
     p.setLineDash([3,5]);p.beginPath();p.moveTo(27,105);p.lineTo(493,105);p.stroke();p.setLineDash([]);
-    // A damped reference trace sits behind the pivot.
+    // Cubic spans follow the damped reference with its exact slope at each end.
+    // A 15-unit span keeps the interpolation error below .03px on this 2× canvas.
     p.beginPath();
-    for(let i=0;i<=420;i++){
-      const y=62+Math.sin(i*.042-time*.9)*Math.exp(-i*.0042)*28;
-      p.lineTo(50+i,y);
-    }p.stroke();
+    let controlY;
+    for(let i=0;i<=420;i+=15){
+      const phase=i*.042-time*.9, gain=28*Math.exp(-i*.0042);
+      const dy=gain*Math.sin(phase), y=62+dy, x=50+i;
+      const tangent=5*(.042*gain*Math.cos(phase)-.0042*dy);
+      if(i===0)p.moveTo(x,y);
+      else p.bezierCurveTo(x-10,controlY,x-5,y-tangent,x,y);
+      controlY=y+tangent;
+    }
+    p.stroke();
     p.fillStyle=steel(110,52,metal);p.beginPath();p.moveTo(225,161);p.lineTo(247,105);p.lineTo(273,105);p.lineTo(295,161);p.fill();
     p.fillStyle='#101f38';p.beginPath();p.moveTo(241,159);p.lineTo(260,119);p.lineTo(279,159);p.fill();
     block(202,157,116,12,4,steel(157,12,metal));block(193,167,134,8,3,steel(167,8,brass));
@@ -2522,6 +2565,7 @@ studySheet.addEventListener('click',e=>{
       add('Work topics',title,note.dataset.path.split('|').join(' → '),topicIcons[note.dataset.short],note,
         note.dataset.short==='CCTV'?'กล้อง วงจรปิด กล้องวงจรปิด':'');
     }
+    add('Simulations','Robot lab','Pick and place · conveyor','arm',$('.hero .rig-entry'),'robotics blueprint gripper simulation แขนกล หุ่นยนต์');
     for(const button of $$('.choices button')){
       add('3D scenes','Inspect '+button.getAttribute('aria-label'),'2× detail view','scan',button,'3D zoom lens ขยาย โมเดล '+button.title);
     }
@@ -3051,16 +3095,21 @@ studySheet.addEventListener('click',e=>{
       changed=false;
       const cards=entries.filter(el=>!el.hidden);
       positions=cards.map(el=>el.getBoundingClientRect().top+y);
-      active=-1;
-      bar.replaceChildren(...cards.map(()=>document.createElement('span')));
+      if(bar.childElementCount!==cards.length){
+        bar.replaceChildren(...cards.map(()=>document.createElement('span')));
+        active=-1;
+      }
     }
     const cursor=y+vh*.44;
     let index=0;
     while(index<positions.length-1 && positions[index+1]<=cursor)index++;
-    if(index!==active){
-      active=index;
-      Array.from(bar.children).forEach((el,i)=>el.className=i<index?'past-project':i===index?'here':'');
+    if(!positions.length||index===active)return;
+    // Only markers between the previous and current card change state.
+    const start=Math.max(0,Math.min(active,index));
+    for(let i=start;i<=Math.max(active,index);i++){
+      bar.children[i].className=i<index?'past-project':i===index?'here':'';
     }
+    active=index;
   }
   const queue=()=>{if(single.matches && visible)trackReading()};
   const refresh=()=>{changed=true;queue()};
@@ -3556,4 +3605,51 @@ const openDetail=startStudio();
       if(dismiss && enabled() && !viewportChanged())closeProject();
     };
   });
+})();
+
+// Share one history entry with search or the illustration viewer. No robot
+// code, dimensions or listeners are needed on an ordinary portfolio visit.
+(()=>{
+  const launch=$('.hero .rig-entry');
+  let start,loading;
+  new MutationObserver(async()=>{
+    if(!robotLab.open){start?.close();return}
+    robotLab.scrollTop=0;
+    if(loading)return;
+    try{
+      if(!start){
+        loading=true;
+        const {mount}=await import('./robot.js?v=060c3dbf7');
+        if(!robotLab.open)return;
+        start=mount(robotLab,motionOff);
+      }
+      start.open();
+    }catch{
+      const message=document.createElement('p');
+      message.setAttribute('role','status');
+      message.textContent='The simulation couldn’t load. Close the lab and try again, or explore the arm illustration on the home page.';
+      $('#rig-body').replaceChildren(message);
+    }finally{loading=false}
+  }).observe(robotLab,{attributeFilter:['open']});
+  function enter(){
+    openSheet(robotLab,launch);
+    history.replaceState(history.state,'','#robot-lab');
+  }
+  launch.addEventListener('click',e=>{
+    if(!plainActivation(e))return;
+    e.preventDefault();
+    enter();
+  });
+  function fromLink(){
+    if(location.hash!=='#robot-lab'||$('dialog[open]'))return;
+    if(history.state?.sheet===robotLab.id){
+      lastSheetTrigger=launch;
+      robotLab.showModal();
+    }else{
+      history.replaceState(null,'',location.pathname+location.search);
+      enter();
+    }
+  }
+  addEventListener('hashchange',fromLink);
+  fromLink();
 })();

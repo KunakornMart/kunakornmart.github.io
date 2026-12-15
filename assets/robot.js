@@ -1,0 +1,544 @@
+// An illustrative cell in local units. Each timeline position is a pure
+// sample, so scrubbing backward produces exactly the same tool pose.
+const {cos,sin,sqrt,hypot,PI}=Math, rad=PI/180;
+const limit=(x,a,b)=>Math.max(a,Math.min(b,x));
+const mix=(a,b,u)=>a+(b-a)*u;
+function ease(t,a,b){
+  const u=limit((t-a)/(b-a),0,1);
+  return u*u*u*(10+u*(6*u-15));
+}
+const add=(p,v,k=1)=>p.map((x,i)=>x+k*v[i]);
+const between=(a,b,u)=>a.map((x,i)=>mix(x,b[i],u));
+const pickup=[-1.43,-.34,.57],drop=[-.36,1.13,.57],base=[1.2,-.48,.96];
+const checkpoint=32;
+const times=[0,22,checkpoint,54,78,100];
+const channels=[
+  ['Close request',22,78],
+  ['Grip confirmed',30,81],
+  ['Tray occupied',77,101]
+];
+
+export function sample(progress,miss){
+  const t=limit(progress,0,miss?checkpoint:100);
+  let stage=0;
+  while(times[stage+1]<=t)stage++;
+  const tool=between(pickup,drop,ease(t,44,66)-ease(t,91,100));
+  tool[2]+=.93*(1-ease(t,6,22)+ease(t,32,46)-ease(t,65,77)+ease(t,85,97));
+  const grip=ease(t,22,30)-ease(t,78,85);
+  const held=!miss&&t>=30&&t<81;
+  const part=held?tool.slice():(t<30||miss?pickup:drop).slice();
+  part[1]+=1.05*(1-ease(t,0,14));
+  if(miss)part[1]-=.68*ease(t,9,20);
+  const wrist=add(tool,[0,0,.78]);
+  // Solve the two link lengths in the vertical plane through the wrist.
+  const [x,y,z]=add(wrist,base,-1),r=hypot(x,y),d=hypot(r,z);
+  const upper=1.58,lower=1.72;
+  const along=(upper*upper-lower*lower+d*d)/(2*d),rise=sqrt(Math.max(0,upper*upper-along*along));
+  const reach=(along*r-rise*z)/d;
+  const elbow=add(base,[reach*x/r,reach*y/r,(along*z+rise*r)/d]);
+  const axis=[y/r,-x/r,0];
+  const bits=channels.map(([,start,end],i)=>t>=start&&t<end&&(!miss||!i));
+  return {t,stage,tool,wrist,elbow,axis,part,grip,held,bits,stopped:miss&&t===checkpoint};
+}
+
+// Orthographic projection. Structural members are drawn back to front in
+// a bounded camera arc that keeps the conveyor on the left of the pedestal.
+function renderer(canvas,plate){
+  const front=canvas.getContext('2d'), back=plate.getContext('2d');
+  let c=front,previous;
+  if(!front||!back)throw Error('Canvas unavailable');
+  let ca,sa,ce,se,draft;
+  const P=([x,y,z])=>[ca*x+sa*y,(ca*y-sa*x)*se-z*ce];
+  const line=(a,b,ink,width=.01)=>{
+    c.beginPath();c.moveTo(...a);c.lineTo(...b);
+    c.strokeStyle=ink;c.lineWidth=width;c.stroke();
+  };
+  const path=(pts,ink,width=.009,fill)=>{
+    c.beginPath();for(const p of pts)c.lineTo(...p);
+    if(fill){c.closePath();c.fillStyle=fill;c.fill()}
+    if(ink){c.strokeStyle=ink;c.lineWidth=width;c.stroke()}
+  };
+  const grad=(a,b,...shades)=>{
+    const g=c.createLinearGradient(...a,...b);
+    shades.forEach((v,i)=>g.addColorStop(i/(shades.length-1),v));
+    return g;
+  };
+  const steel=['#1a2b44','#7090b5','#f1faff','#758eb6','#3c577e','#101f36','#6f91bc'];
+  const blue=['#09236b','#306af0','#85baff','#2d6cf1','#164bca','#092772','#040d28'];
+  const gold=['#814413','#f9bc4a','#fff4b4','#e9aa3c','#a26116','#f9c662'];
+  const carbon=['#050d1a','#415473','#293a53','#101d33','#061020'];
+  const goldInk='#ffd882',ice='#9ddaff',cyan='#57e9ff';
+  function box(o,w,l,h,palette,bevel=0,highlight=false){
+    const [x,y,z]=o;
+    const rect=(dz,k)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>P([x+a*(w/2-k),y+b*(l/2-k),z+dz]));
+    const bottom=rect(0,0),top=rect(h,bevel);
+    const wire=highlight?goldInk:ice,goldPart=palette===gold;
+    const edge=draft?wire+'bb':'#b7dbff52';
+    const side=(a,b,i)=>path([bottom[a],bottom[b],top[b],top[a]],edge,.007,
+      draft?'#08295b':grad(bottom[a],bottom[b],palette[0],palette[i],palette[0]));
+    if(sa<0)side(1,2,1);else side(3,0,1);
+    side(2,3,3);
+    path(top,goldPart?goldInk:edge,.008,draft?(highlight?'#614424':'#0b376b'):
+      grad(top[0],top[2],palette[1],palette[2],palette[3]));
+  }
+  function disk(at,rx,ry,angle,fill,edge,width=.009){
+    c.beginPath();c.ellipse(...at,rx,ry,angle,0,2*PI);
+    if(fill){c.fillStyle=fill;c.fill()}
+    if(edge){c.lineWidth=width;c.strokeStyle=edge;c.stroke()}
+  }
+  function drum(x,y,z,r,h,palette){
+    const a=P([x,y,z]),b=P([x,y,z+h]),ry=r*se;
+    const m=draft?'#0d3361':grad([a[0]-r,0],[a[0]+r,0],...palette);
+    const rim=draft?ice:'#95b9e0';
+    c.beginPath();c.ellipse(...a,r,ry,0,0,PI);c.lineTo(b[0]-r,b[1]);
+    c.ellipse(...b,r,ry,0,PI,2*PI);c.closePath();
+    c.fillStyle=m;c.fill();c.strokeStyle=rim;c.lineWidth=.009;c.stroke();
+    disk(b,r,ry,0,draft?'#113766':palette[1],rim);
+  }
+  function bar(p){
+    const [x,y,z]=p;
+    box([x,y,z-.12],.52,.78,.24,gold,.056,true);
+    const a=[x,y,z+.126];
+    c.save();c.translate(...P(a));c.transform(ca,-sa*se,sa,ca*se,0,0);
+    c.fillStyle=draft?goldInk:'#714108';c.textAlign='center';c.font='bold 14px Arial';
+    c.scale(.01,.01);c.fillText('KP',0,4);
+    c.strokeStyle=c.fillStyle;c.lineWidth=1.4;c.strokeRect(-15,-11,30,20);
+    c.restore();
+  }
+  function deck(){
+    const lamp=draft?'#7ebfff':'#398aff';
+    const shadows=P([0,0,-.34]);
+    disk(shadows,2.36,1.72*se,0,'#00051b50');
+    box([0,0,-.31],4.54,3.38,.13,carbon);
+    box([0,0,-.18],4.63,3.46,.18,carbon,.026);
+    for(const x of [-2.12,2.12])for(const y of [-1.52,1.52]){
+      drum(x,y,.002,.055,.013,steel);
+    }
+    for(let i=0;i<5;i++){
+      line(P([.88+i*.2,1.73,-.09]),P([1.01+i*.2,1.73,-.09]),i===0?goldInk:lamp,.038);
+    }
+    if(draft){
+      for(let i=-8;i<=8;i++)line(P([i*.25,-1.65,0]),P([i*.25,1.65,0]),'#a2d8ff34',.006);
+      for(let i=-6;i<=6;i++)line(P([-2.17,i*.25,0]),P([2.17,i*.25,0]),'#a2d8ff34',.006);
+    }
+    const x=pickup[0];
+    for(const dx of [-.38,.38])for(const y of [-1.19,1.19])box([x+dx,y,.01],.15,.2,.22,steel);
+    box([x,0,.2],1.12,2.99,.19,carbon);
+    for(let i=0;i<26;i++){
+      box([x,-1.402+i*.112,.39],.91,.098,.06,steel,.009);
+    }
+    for(const dx of [-.51,.51]){
+      box([x+dx,0,.27],.105,3.05,.16,blue,.01);
+      line(P([x+dx,-1.45,.431]),P([x+dx,1.45,.431]),ice,.015);
+    }
+    box([drop[0],drop[1],0],.95,1.07,.32,carbon);
+    box([drop[0],drop[1],.32],1,1.12,.10,steel,.026);
+    box([drop[0],drop[1],.42],.89,1.01,.03,carbon);
+    for(const i of [-1,1])for(const j of [-1,1]){
+      const corner=[drop[0]+i*.34,drop[1]+j*.45,.457];
+      path([P(add(corner,[-i*.16,0,0])),P(corner),P(add(corner,[0,-j*.16,0]))],goldInk,.025);
+    }
+    for(const [z,r,h,m] of [[0,.77,.11,carbon],[.11,.72,.04,steel],[.15,.59,.13,blue],[.28,.55,.06,carbon],[.34,.55,.035,steel],[.375,.51,.22,blue]]){
+      drum(base[0],base[1],z,r,h,m);
+    }
+    for(let i=0;i<10;i++){
+      const a=i*PI/5;
+      drum(base[0]+.659*cos(a),base[1]+.659*sin(a),.15,.034,.032,steel);
+    }
+    box([base[0],base[1],.55],.66,.6,.43,blue,.07);
+  }
+  // Tapered machined links, with a specular strip, cable channel and vents.
+  function link(start,end,r,b){
+    const a=P(start),d=P(end),L=hypot(d[0]-a[0],d[1]-a[1]);
+    c.save();c.translate(...a);c.rotate(Math.atan2(d[1]-a[1],d[0]-a[0]));
+    const edge=draft?ice:'#80b8ff';
+    path([[0,-r],[L,-b],[L,b],[0,r]],edge,.014,draft?'#0a3667':grad([0,-r],[0,r],...blue));
+    path([[0,-r*.61],[L,-b*.61],[L,b*.36],[0,r*.36]],draft?'#78bbf7':'#072774',.01,draft?'#114d89':'#2c6cda');
+    line([.1,-r*.6],[L-.08,-b*.6],draft?cyan:'#c2dfff',.018);
+    line([.1,r*.65],[L-.12,b*.65],'#0b1c40',.018);
+    for(let i=0;i<5;i++)line([L*.51+i*.05,-.034],[L*.51-.023+i*.05,.053],draft?ice:'#071940',.023);
+    c.restore();
+  }
+  function joint(o,axis,r){
+    const a=P(o),b=P(add(o,axis,r*.7)),v=[b[0]-a[0],b[1]-a[1]];
+    const angle=Math.atan2(v[1],v[0]);
+    const depth=Math.max(.14,Math.abs((ca*axis[1]-sa*axis[0])*ce));
+    const edge=draft?ice:'#b4d4ff';
+    c.save();c.translate(...a);c.rotate(angle);
+    const d=hypot(...v),k=r*depth;
+    c.beginPath();c.ellipse(-d,0,k,r,0,PI/2,1.5*PI);c.ellipse(d,0,k,r,0,-PI/2,PI/2);
+    c.closePath();c.fillStyle=draft?'#123b69':grad([0,-r],[0,r],...blue);c.fill();
+    c.strokeStyle=edge;c.lineWidth=.012;c.stroke();
+    c.translate(d,0);c.scale(depth,1);
+    const ring=(s,shade,line,w=.009)=>disk([0,0],s*r,s*r,0,shade,line,w);
+    ring(1,draft?'#0a2750':grad([-r,-r],[r,r],...blue),edge);
+    ring(.84,draft?'#113a68':grad([-r,-r],[r,r],...steel),edge);
+    ring(.67,'#081830',draft?ice:'#040b1c');
+    ring(.46,draft?'#164073':grad([0,-r/2],[0,r/2],...carbon),cyan,.017);
+    ring(.19,draft?'#276090':grad([0,-r/5],[0,r/5],...steel),ice,.008);
+    for(let i=0;i<8;i++){
+      const t=i*PI/4;
+      disk([r*.755*cos(t),r*.755*sin(t)],.014,.014,0,draft?ice:'#101d38');
+    }
+    c.restore();
+  }
+  function cable(s){
+    const p=P(s.elbow),q=P(s.wrist);
+    for(const [width,color] of [[.094,'#030d1d'],[.06,draft?ice:'#5a769a'],[.034,'#0c1e38']]){
+      c.beginPath();c.moveTo(p[0],p[1]-.2);
+      c.bezierCurveTo(p[0]-.08,p[1]-.86,q[0]+.17,q[1]-.52,q[0],q[1]-.16);
+      c.strokeStyle=color;c.lineWidth=width;c.stroke();
+    }
+  }
+  function hand(s,side){
+    const [x,y,z]=s.tool;
+    const dx=side*(.373-s.grip*.095);
+    box([x+dx,y,z-.072],.066,.36,.41,steel,.004);
+    box([x+dx,y,z+.27],.135,.42,.12,carbon);
+    line(P([x+dx-.027,y+.182,z-.02]),P([x+dx-.027,y+.182,z+.23]),goldInk,.018);
+  }
+  function overlay(s){
+    const pivots=[P(base),P(s.elbow),P(s.wrist),P(s.tool)];
+    c.setLineDash([.055,.045]);
+    path(pivots,'#c6ecffde',.012);
+    for(const p of pivots)disk(p,.068,.068,0,'#082447',goldInk,.019);
+    path([P(pickup),P(add(pickup,[0,0,.93])),P(add(drop,[0,0,.93])),P(drop)],goldInk,.014);
+    c.setLineDash([]);
+  }
+  return (s,yaw,pitch,mode)=>{
+    ca=cos(yaw*rad);sa=sin(yaw*rad);ce=cos(pitch*rad);se=sin(pitch*rad);draft=mode;
+    const w=canvas.width,h=canvas.height;
+    // Fit the far end of the cable and the nearest corner of the cell,
+    // without zooming in and out as the links move.
+    const top=3.12-.007*(pitch-14);
+    const bottom=(2.315*Math.abs(sa)+1.73*ca)*se+.31*ce;
+    const sc=Math.min(w/6.08,h/(top+bottom+.26));
+    function prepare(context){
+      c=context;
+      c.setTransform(sc,0,0,sc,w*.5,h*.5+sc*(top-bottom)*.5);
+      c.clearRect(-w/sc,-h/sc,w*2/sc,h*2/sc);
+      c.lineJoin='round';c.lineCap='round';
+    }
+    // Redraw the fixed tooling only for a camera, finish or size change.
+    const key=yaw+'|'+pitch+'|'+mode;
+    if(previous!==key||plate.width!==w||plate.height!==h){
+      if(plate.width!==w)plate.width=w;
+      if(plate.height!==h)plate.height=h;
+      prepare(back);deck();previous=key;
+    }
+    prepare(front);
+    const glow=s.stopped?'#ff9455':s.bits[2]?'#62ffd8':'#5b95ff';
+    line(P([drop[0]-.34,drop[1]+.56,.371]),P([drop[0]+.34,drop[1]+.56,.371]),glow,.038);
+    const shade=P([s.part[0],s.part[1],.463]);
+    if(!draft)disk(shade,.33,.16,0,'#00071b85');
+    cable(s);
+    link(base,s.elbow,.32,.255);link(s.elbow,s.wrist,.26,.168);
+    joint(base,s.axis,.384);joint(s.elbow,s.axis,.325);
+    const [x,y,z]=s.tool;
+    drum(x,y,z+.44,.124,.27,steel);
+    drum(x,y,z+.444,.169,.096,blue);
+    joint(s.wrist,s.axis,.219);
+    hand(s,sa<0?-1:1);
+    bar(s.part);
+    hand(s,sa<0?1:-1);
+    box([x,y,z+.356],.89,.456,.13,carbon,.024);
+    line(P([x-.328,y+.222,z+.417]),P([x+.328,y+.222,z+.417]),s.bits[1]?'#5fffd3':glow,.031);
+    if(draft)overlay(s);
+  };
+}
+
+const notes=[
+  ['Approach','The belt feeds one bar toward the open jaws. Watch the gap as the gripper comes down.'],
+  ['Close','The close request is on. The controller still needs feedback from the gripper.'],
+  ['Lift','The gripper reports a bar between its jaws. Now the arm can lift it clear of the belt.'],
+  ['Transfer','The wrist stays level while the base turns. The dashed line in Blueprint shows the route.'],
+  ['Release','The bar has reached the tray. The jaws open and the grip signal drops.'],
+  ['Cycle complete','One bar on the tray, nothing in the gripper. Both readings agree with the move.'],
+  ['Pickup missed','The bar slipped past the jaws. With no grip signal, the arm stops before lifting.']
+];
+const icon=id=>'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#'+id+'"/></svg>';
+const markup=`
+<style>
+.rig-grid{display:grid;grid-template-columns:1.55fr 1fr;isolation:isolate}
+.rig-bay{display:flex;flex-direction:column;min-width:0;color:#eef6ff;background-color:#050e1c;background-image:radial-gradient(ellipse at 50% 54%,#17489654,transparent 74%),radial-gradient(#619afa3a .7px,transparent .9px);background-size:auto,20px 20px;background-position:center}
+.rig-bay.drawing{background-color:#092755;background-image:linear-gradient(#67c9ff15 1px,transparent 1px),linear-gradient(90deg,#67c9ff15 1px,transparent 1px);background-size:22px 22px}
+.rig-bar,.rig-playback,.rig-grid button,.rig-tools{display:flex;align-items:center;justify-content:center}
+.rig-grid button{gap:.48rem;min-height:44px;font-weight:620;font-size:.9rem;line-height:1.3;border-radius:9px}
+.rig-grid button:active{opacity:.8}
+.rig-grid button .icon{width:1.12rem;height:1.12rem}
+.rig-bar{justify-content:space-between;gap:4px;padding:1rem var(--pad) 0}
+.rig-bay :focus-visible{outline-color:#a8ceff}
+.rig-tools{padding:3px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.rig-tools button{color:var(--sub);flex:auto;padding:.3rem .87rem}
+.rig-tools button:is([aria-pressed=true],:hover){background:var(--lift);color:var(--fg)}
+.rig-tools button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--grid);color:var(--accent)}
+.rig-bar .rig-tools{background:#081223;border-color:#253c5a}
+.rig-bar .rig-tools button,#rig-view{color:#b7c9e4}
+.rig-bar .rig-tools button:is([aria-pressed=true],:hover){background:#193665;color:#eef6ff}
+#rig-view:hover{color:#fff}
+.rig-figure{position:relative;width:100%;aspect-ratio:1.41;flex:auto;min-height:264px}
+.rig-figure canvas{position:absolute;width:100%;height:calc(100% - 25px);inset:0;display:block;touch-action:pinch-zoom;cursor:grab;outline-offset:-4px}
+.rig-figure canvas[tabindex]{z-index:1}
+.rig-figure .rig-plate{pointer-events:none}
+.rig-joints{display:none;position:absolute;inset:auto 4px .53rem;text-align:center;white-space:pre-wrap;color:#bce8ff;font:500 clamp(.62rem,1.2vw,.8rem)/1.4 var(--mono);pointer-events:none}
+.drawing .rig-joints{display:block}
+.drawing :is(.rig-angle,.rig-hint){display:none}
+.rig-figure canvas:active{cursor:grabbing}
+.rig-hint,.rig-angle,.rig-pct{color:#b2c7e5;font:500 .73rem/1.3 var(--mono);pointer-events:none}
+.rig-hint,.rig-angle{position:absolute;bottom:.72rem;text-shadow:0 1px 3px #000}
+.rig-hint{left:var(--pad)}
+.rig-angle{right:var(--pad)}
+.rig-playback{background:#091527;border-top:1px solid #223857;gap:1.1rem;padding:.98rem var(--pad)}
+#rig-run{flex:none;min-width:8rem;padding:.38rem .75rem;background:#245bed;color:white;box-shadow:inset 0 1px 0 #ffffff36,0 5px 20px #215bff30}
+#rig-run:hover{background:#174edf}
+.rig-pct{width:4ch;text-align:right;font-size:.86rem;color:#eff6ff}
+#rig-seek{flex:1;height:44px;cursor:pointer;appearance:none;-webkit-appearance:none;touch-action:pan-y;margin:0;background:linear-gradient(to right,#77adff var(--now,0%),#354660 var(--now,0%)) center/100% 4px no-repeat}
+#rig-seek::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:17px;height:17px;border:3px solid white;background:#4d97fd;box-shadow:0 0 0 5px #4d97fd38;border-radius:50%}
+#rig-seek::-moz-range-thumb{width:12px;height:12px;border:3px solid white;background:#4d97fd;border-radius:50%}
+.rig-guide{padding:var(--pad);align-self:center;min-width:0}
+.rig-report{padding:clamp(20px,3.2vw,42px) 0 1rem;min-height:13rem}
+.rig-report h3{font-size:clamp(1.7rem,2.55vw,2.25rem);margin-bottom:.55rem}
+.rig-report p{font-size:.96rem;line-height:1.57}
+.rig-monitor div{display:grid;grid-template-columns:8.2rem 1fr 3ch;align-items:center;gap:.6rem;min-height:3.45rem;color:var(--sub);border-top:1px solid var(--line);font-size:.9rem}
+.rig-monitor svg{display:block;width:100%;height:26px;background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 10%);stroke:var(--muted);fill:none}
+.rig-monitor svg>*{vector-effect:non-scaling-stroke;stroke-width:1.5px}
+.rig-monitor line{stroke:var(--gold)}
+.rig-monitor b{font:600 .84rem/1.2 var(--mono);text-align:right}
+.rig-monitor .on b,.rig-monitor .on path{color:var(--ok);stroke:var(--ok)}
+#rig-reset{margin-top:1.2rem;min-width:100%;border:1px solid var(--line);background:var(--surface)}
+#rig-reset:hover{background:var(--lift)}
+.rig-guide.missed h3,.rig-guide.missed #rig-reset{color:var(--gold)}
+.rig-guide.missed #rig-reset{border-color:currentColor}
+@media(max-width:935px){
+ .rig-grid{grid-template-columns:1.28fr 1fr}
+ .rig-report{min-height:12rem}
+ .rig-monitor div{grid-template-columns:7.5rem 1fr 3ch}
+ .rig-tools button{padding-inline:.65rem}
+}
+@media(max-width:770px){
+ .rig-grid{display:block}
+ .rig-bar{padding-top:.6rem}
+ .rig-playback{gap:.85rem;padding-block:.5rem}
+ .rig-figure{aspect-ratio:1.33;min-height:215px;max-height:min(32dvh,350px)}
+ .rig-grid button{font-size:.85rem}
+ .rig-hint,.rig-angle{font-size:.65rem;bottom:.4rem}
+ #rig-run{min-width:6.75rem;padding-inline:.48rem}
+ .rig-guide{padding-block:.85rem max(.88rem,env(safe-area-inset-bottom))}
+ .rig-report{padding:.75rem 0;min-height:7.4rem}
+ .rig-report h3{font-size:1.52rem;margin-bottom:.32rem}
+ .rig-report p{font-size:.91rem;line-height:1.44}
+ .rig-monitor div{font-size:.84rem;min-height:2.3rem}
+ .rig-monitor svg{height:18px}
+ #rig-reset{margin-top:.62rem}
+}
+@media(max-width:356px){
+ #rig-view span{display:none}
+ #rig-view{width:44px}
+ .rig-monitor div{grid-template-columns:7rem 1fr 3ch}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .rig-grid{display:grid;grid-template-columns:minmax(300px,1.5fr) minmax(248px,1fr)}
+ .rig-bay{align-self:start}
+ #rig-view span{display:none}
+ #rig-view{width:44px}
+ .rig-tools button{padding-inline:.31rem}
+}
+@media(max-width:585px) and (orientation:landscape){.rig-grid{display:block}}
+</style>
+ <div class="rig-grid">
+  <div class="rig-bay">
+   <div class="rig-bar">
+    <div role="group" aria-label="Robot finish" class="rig-tools">
+     <button aria-pressed="true">Alloy</button><button aria-pressed="false">Blueprint</button>
+    </div>
+    <button id="rig-view" title="Reset camera" aria-label="Reset camera">${icon('repeat')}<span>Reset view</span></button>
+   </div>
+   <div class="rig-figure">
+    <canvas tabindex="0" role="group" aria-label="Robot arm and conveyor. Drag or use arrow keys to orbit. Press Home to reset."></canvas>
+    <canvas class="rig-plate" aria-hidden="true"></canvas>
+    <span class="rig-joints" aria-hidden="true"></span>
+    <span class="rig-hint" aria-hidden="true">↔ Drag to orbit</span>
+    <span class="rig-angle" aria-hidden="true"></span>
+   </div>
+   <div class="rig-playback">
+    <button id="rig-run"></button>
+    <input type="range" id="rig-seek" min="0" max="100" value="0" aria-label="Position in pickup cycle">
+    <span class="rig-pct"></span>
+   </div>
+  </div>
+  <div class="rig-guide">
+   <div role="group" class="rig-tools" aria-label="Pickup scenario">
+    <button aria-pressed="true">Normal</button><button aria-pressed="false">Missed pickup</button>
+   </div>
+   <div class="rig-report" role="status" aria-atomic="true"><h3></h3><p></p></div>
+   <div class="rig-monitor">
+    ${channels.map(([name])=>'<div><span>'+name+'</span><svg aria-hidden="true" viewBox="0 0 100 18" preserveAspectRatio="none"><path/><line y1="0" y2="18"/></svg><b></b></div>').join('')}
+   </div>
+   <button id="rig-reset">${icon('repeat')}<span>Start over</span></button>
+  </div>
+ </div>`;
+
+// A local playhead drives both the kinematics and the digital traces.
+// The only continuous rendering is during an explicitly requested run.
+export function mount(lab,quiet){
+  const node=s=>lab.querySelector(s);
+  node('#rig-body').innerHTML=markup;
+  const canvas=node('canvas'),plate=node('.rig-plate'),draw=renderer(canvas,plate);
+  const run=node('#rig-run'),seek=node('#rig-seek'),pct=node('.rig-pct');
+  const angle=node('.rig-angle'),reset=node('#rig-reset span');
+  const signals=[...lab.querySelectorAll('.rig-monitor div')].map(row=>({
+    value:row.querySelector('b'),line:row.querySelector('line'),path:row.querySelector('path')
+  }));
+  let yaw=-26,pitch=25,miss=false,draft=false,t=0,playing=false;
+  let drag,frame=0,last=0,prior=-1,was=-1,action='',inView=true;
+  const end=()=>miss?checkpoint:100;
+  const queue=()=>{if(!frame&&lab.open&&!document.hidden)frame=requestAnimationFrame(paint)};
+  const pause=()=>{playing=false;last=0};
+  function jump(time){
+    pause();t=limit(time,0,end());queue();
+  }
+  function view(x=-26,y=25){
+    yaw=limit(x,-43,26);pitch=limit(y,14,48);queue();
+  }
+  function resize(){
+    const w=canvas.clientWidth,h=canvas.clientHeight;
+    if(!lab.open||!w||!h)return;
+    const ratio=Math.min(2,devicePixelRatio||1,1350/w);
+    const a=Math.round(w*ratio),b=Math.round(h*ratio);
+    if(canvas.width!==a||canvas.height!==b){canvas.width=a;canvas.height=b;queue()}
+  }
+  function control(){
+    const label=playing?'Pause':t>=end()?'Replay':quiet()?'Step':t?'Resume':'Run cycle';
+    if(action===label)return;
+    action=label;
+    run.innerHTML=icon(playing?'pause':t>=end()?'repeat':'run')+'<span>'+label+'</span>';
+    run.setAttribute('aria-label',label+' · robot cycle');
+  }
+  function paint(now){
+    frame=0;
+    if(!lab.open||document.hidden)return;
+    if(playing){
+      // Stay on the same 7.8 s timeline at any refresh rate. Hidden
+      // tabs and offscreen views explicitly pause and clear the clock.
+      if(last)t=Math.min(end(),t+Math.max(0,now-last)/78);
+      last=now;
+      if(t>=end()||quiet()||!inView)pause();
+      else queue();
+    }
+    const state=sample(t,miss);
+    draw(state,yaw,pitch,draft);
+    if(draft){
+      const a=add(state.elbow,base,-1),b=add(state.wrist,state.elbow,-1);
+      const elevation=v=>Math.atan2(v[2],hypot(v[0],v[1]))/rad;
+      const spin=Math.atan2(state.axis[0],state.axis[1])/rad;
+      const shoulder=elevation(a),bend=shoulder-elevation(b);
+      const label='Base '+Math.round(spin)+'°   Shoulder '+Math.round(shoulder)+'°   Elbow '+Math.round(bend)+'°';
+      if(node('.rig-joints').textContent!==label)node('.rig-joints').textContent=label;
+    }
+    const degrees=Math.round(yaw)+'° / '+Math.round(pitch)+'°';
+    if(degrees!==angle.textContent)angle.textContent=degrees;
+    const i=state.stopped?6:state.stage;
+    if(i!==prior){
+      prior=i;
+      node('h3').textContent=notes[i][0];
+      node('.rig-report p').textContent=notes[i][1];
+      node('.rig-guide').classList.toggle('missed',state.stopped);
+      reset.textContent=state.stopped?'Realign and retry':'Start over';
+    }
+    control();
+    const tick=Math.floor(t);
+    if(was===tick)return;
+    was=tick;
+    seek.value=tick;
+    pct.textContent=tick+'%';
+    seek.setAttribute('aria-valuetext',tick+'%, '+notes[i][0]);
+    seek.style.setProperty('--now',tick+'%');
+    signals.forEach(({value,path,line},j)=>{
+      const on=state.bits[j], [name,start,stop]=channels[j];
+      const word=on?'On':'Off';
+      if(value.textContent!==word){
+        value.textContent=word;
+        value.parentElement.classList.toggle('on',on);
+      }
+      const active=(!miss||!j)&&tick>=start;
+      const d=active?'M0 15H'+start+'V3H'+Math.min(stop,tick)+(tick>=stop?'V15H'+tick:''):'M0 15H'+tick;
+      path.setAttribute('d',d);
+      line.setAttribute('x1',tick);line.setAttribute('x2',tick);
+    });
+  }
+  function toggle(selector,fn){
+    const buttons=[...lab.querySelectorAll(selector+' .rig-tools button')];
+    function choose(flag){
+      buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(flag===!!i)));
+      fn(flag);
+    }
+    buttons.forEach((b,i)=>b.onclick=()=>choose(!!i));
+    return choose;
+  }
+  toggle('.rig-bay',mode=>{draft=mode;node('.rig-bay').classList.toggle('drawing',mode);queue()});
+  const scenario=toggle('.rig-guide',bad=>{
+    miss=bad;was=-1;prior=-1;
+    jump(0);
+  });
+  run.onclick=()=>{
+    if(playing){pause();queue();return}
+    if(quiet()){
+      jump(t>=end()?0:times.find(n=>n>t));
+      return;
+    }
+    if(t>=end())t=0;
+    playing=true;last=performance.now();queue();
+  };
+  seek.oninput=()=>{
+    jump(seek.valueAsNumber);
+    // The unavailable part of a missed cycle cannot be scrubbed past.
+    seek.value=t;
+  };
+  node('#rig-reset').onclick=()=>{
+    if(miss&&t===checkpoint){scenario(false);run.click()}
+    else jump(0);
+  };
+  node('#rig-view').onclick=()=>view();
+  canvas.onkeydown=e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey)return;
+    const move={ArrowRight:[8,0],ArrowLeft:[-8,0],ArrowUp:[0,6],ArrowDown:[0,-6]}[e.key];
+    if(move)view(yaw+move[0],pitch+move[1]);
+    else if(e.key==='Home')view();
+    else return;
+    e.preventDefault();e.stopPropagation();
+  };
+  canvas.onpointerdown=e=>{
+    if(!e.isPrimary||e.button!==0)return;
+    canvas.setPointerCapture(e.pointerId);
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+  };
+  canvas.onpointermove=e=>{
+    if(e.pointerId!==drag?.id)return;
+    view(yaw+(e.clientX-drag.x)*.28,pitch+(drag.y-e.clientY)*.2);
+    drag.x=e.clientX;drag.y=e.clientY;
+  };
+  canvas.onlostpointercapture=()=>drag=null;
+  const halt=()=>{pause();cancelAnimationFrame(frame);frame=0;queue()};
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const ro=window.ResizeObserver&&new ResizeObserver(resize);
+  const io=window.IntersectionObserver&&new IntersectionObserver(entries=>{
+    inView=entries[entries.length-1].isIntersecting;
+    if(!inView)halt();
+  });
+  function open(){
+    inView=true;drag=null;
+    resize();ro?.observe(canvas);io?.observe(canvas);
+    if(!ro)window.addEventListener('resize',resize);
+    document.addEventListener('visibilitychange',halt);
+    reduced.addEventListener?.('change',halt);
+    queue();
+  }
+  function close(){
+    ro?.disconnect();io?.disconnect();drag=null;halt();
+    window.removeEventListener('resize',resize);
+    document.removeEventListener('visibilitychange',halt);
+    reduced.removeEventListener?.('change',halt);
+    canvas.width=canvas.height=plate.width=plate.height=1;
+  }
+  return {open,close};
+}

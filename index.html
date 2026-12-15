@@ -39,7 +39,7 @@ try {
   if (localStorage.getItem('mart-theme') === 'light') document.documentElement.dataset.theme = 'light';
 } catch {}
 </script>
-<link rel="stylesheet" href="assets/portfolio.css?v=be5c031c7">
+<link rel="stylesheet" href="assets/portfolio.css?v=539482e8a">
 <!--
 Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)
 Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)
@@ -68,7 +68,7 @@ try {
  }
 } catch {}
 </script>
-<script defer src="assets/portfolio.js?v=29acb6d2a" onerror="document.documentElement.classList.remove('boot')"></script>
+<script defer src="assets/portfolio.js?v=edffde77e" onerror="document.documentElement.classList.remove('boot')"></script>
 <script defer src="assets/cases.js?v=fd5f29f21"></script>
 </head>
 <body id="top">
@@ -195,6 +195,7 @@ try {
     <a class="icon-button" href="https://github.com/KunakornMart" title="GitHub" aria-label="GitHub"><svg class="icon gh" viewBox="0 0 24 24" aria-hidden="true"><use href="#gh"/></svg></a>
     <a class="icon-button" href="https://www.linkedin.com/in/kunakorn-pruksakorn" title="LinkedIn" aria-label="LinkedIn"><svg class="icon li" viewBox="0 0 24 24" aria-hidden="true"><use href="#li"/></svg></a>
     <a class="icon-button" href="mailto:kunakorn.psk@gmail.com" title="Email Mart" aria-label="Email Mart"><svg class="icon mail" viewBox="0 0 24 24" aria-hidden="true"><use href="#mail"/></svg></a>
+    <a class="rig-entry js-only" href="#robot-lab" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#arm"/></svg>Robot lab<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a>
    </div>
   </div>
   <figure class="visual" aria-label="Interactive 3D illustrations of my work" aria-roledescription="carousel">
@@ -1427,6 +1428,14 @@ try {
   <a href="#contact"><span>Contact</span></a>
  </div>
 </aside>
+<dialog id="robot-lab" aria-labelledby="rig-heading">
+ <div class="rig-head">
+  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#arm"/></svg><h2 id="rig-heading">Robot lab</h2>
+  <small><span>Pick &amp; place · </span>Simulation</small>
+  <button class="icon-button" aria-label="Close robot lab" data-dismiss autofocus><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#x"/></svg></button>
+ </div>
+ <div id="rig-body"><p role="status">Loading simulation…</p></div>
+</dialog>
 <dialog id="finder" aria-label="Search portfolio">
  <div class="find-field">
   <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#magnify"/></svg>
@@ -1526,6 +1535,7 @@ try {
   <div class="scene-text">
    <h2 id="scene-title"></h2>
    <p id="scene-desc"></p>
+   <a class="rig-entry js-only" href="#robot-lab" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#arm"/></svg>Try the robot lab<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a>
    <a class="text-link" id="more-scene" href="#field"><span>How I work</span> <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a>
   </div>
  </div>

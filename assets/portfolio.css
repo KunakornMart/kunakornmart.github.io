@@ -681,6 +681,36 @@ html.still .wf-dial::after,html.still .wf-wire i,html.still .wf-dial path[class]
   html:not(.still) .wf-chart [role="tab"]:active .wf-dial {transform:scale(.94)}
   html:not(.still) .wf-notes [aria-hidden="false"] {animation:wf-note .22s ease-out}
 }
+
+/* Optional case notes share the workflow's three keyboard-operated steps. */
+.wf-case{
+ display:flex;align-items:center;justify-content:center;gap:.55rem;min-height:44px;
+ margin:10px auto 0;max-width:88%;padding:5px .65rem;font-size:.9rem;
+ color:var(--gold);font-weight:700;line-height:1.3;border-radius:10px
+}
+.wf-case svg{flex:none;width:18px;height:18px}
+.wf-case[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+.wf-case:is(:focus-visible,:hover){background:var(--lift)}
+.wf-case:focus-visible{outline-offset:0}
+.wf-case[aria-busy]{cursor:progress}
+.wf-case~ol{padding-top:15px}
+#wf-sample,.wf-result{margin:0 7%;text-wrap:pretty;line-height:1.46;overflow-wrap:anywhere}
+#wf-sample{padding:.26rem 0 .5rem;text-align:center;font-weight:700}
+#wf-sample small{display:block;color:var(--gold);font:.7rem/1.75 var(--mono);letter-spacing:.07em;text-transform:uppercase}
+.tracing .wf-notes{padding-bottom:.85rem}
+.tracing .wf-checked .wf-dial::before{
+ content:'✓';inset:-5px -5px auto auto;display:grid;place-items:center;width:17px;
+ height:17px;border:2px solid var(--paper);opacity:1;font:700 12px/1 Sans,Arial,sans-serif;
+ color:var(--paper);background:var(--gold)
+}
+.wf-result{display:grid;padding:.72rem 0 1.2rem;border-top:1px solid var(--line);font-size:.9rem;color:var(--sub)}
+.wf-result::before{content:attr(data-answer);visibility:hidden}
+.wf-result::before,.wf-result>div{grid-area:1/1}
+.wf-result.wf-solved{color:var(--gold);border-color:currentColor}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.still) :is(#wf-sample,.wf-solved,.tracing .wf-notes),
+ html:not(.still) .tracing .wf-checked .wf-dial::before{animation:wf-note .22s ease-out}
+}
 @keyframes wf-note {from{opacity:.52;transform:translateY(3px)}}
 @media (forced-colors:active){
   .wf-chart [aria-selected="true"] .wf-name {text-decoration:underline}
@@ -1139,6 +1169,8 @@ h1 span{color:var(--signal)}
 #archive .entry summary:after{display:none}
 #archive .entry summary:focus-visible{outline-offset:-3px;border-radius:16px}
 .tile-art{display:block;position:relative;aspect-ratio:1.83;overflow:hidden;background:var(--surface);isolation:isolate;container-type:inline-size}
+/* Skip offscreen artwork only. The aspect ratio reserves the full cover height. */
+#archive:not([data-layout=reel]) .tile-art{content-visibility:auto}
 .tile-art img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .62s cubic-bezier(.2,.8,.24,1)}
 .tile-art:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#00102930,transparent 40%),radial-gradient(circle 180px at var(--x,50%) var(--y,30%),rgb(198 230 255 / var(--shine,0)),transparent);pointer-events:none}
 .tile-art[data-art=segmentation] img{filter:blur(3.5px) brightness(.63);transform:scale(1.08)}
@@ -3163,3 +3195,31 @@ html:not(.ready.cases-ready) :is(.case-prompt,.a17 button,.a17-tools,.a17-cases)
 @media(forced-colors:active){.demo-index [aria-current]:before{border:2px solid Highlight}}
 /* Allow focus immediately when browser Back restores the fixed controls. */
 html:not(.still) #chapters.visible{transition-property:opacity,transform}
+
+/* The hero link is always reachable, even while a different study is showing. */
+.hero .profiles{max-width:25rem}
+.hero .profiles:after{order:1;flex:1;margin:0 .4rem;background:linear-gradient(90deg,var(--line),var(--grid))}
+.rig-entry{order:2;display:inline-flex;align-items:center;justify-content:center;gap:.56rem;min-height:44px;padding:.45rem .85rem;border:1px solid var(--grid);border-radius:12px;background:linear-gradient(110deg,var(--blueglow),transparent);color:var(--fg);font:650 .95rem/1.25 var(--display);letter-spacing:-.02em}
+.rig-entry .icon{color:var(--gold);width:1.25rem;height:1.25rem}
+.rig-entry:hover,.rig-entry:focus-visible{border-color:var(--accent);background-color:var(--lift)}
+.rig-entry .icon:last-child{width:.96rem;height:.96rem;color:var(--accent)}
+#viewer .rig-entry{display:flex;width:max-content;margin-top:1.25rem}
+#robot-lab{width:min(1090px,95vw);max-height:94vh;max-height:94dvh;--pad:clamp(14px,2.3vw,28px)}
+.rig-head{z-index:3;position:sticky;top:0;background:var(--paper);display:flex;gap:.75rem;align-items:center;padding:.55rem var(--pad);border-bottom:1px solid var(--line)}
+.rig-head>.icon{color:var(--gold);width:24px;height:24px}
+.rig-head h2{font-size:1.35rem;letter-spacing:-.04em}
+.rig-head small{font:500 .72rem/1.4 var(--mono);letter-spacing:.04em;color:var(--muted);text-transform:uppercase}
+.rig-head button{margin-left:auto;margin-right:-.48rem}
+#rig-body>p{padding:var(--pad);min-height:min(60vh,480px)}
+@media(max-width:520px){
+ #robot-lab{width:96vw;max-height:96dvh;border-radius:16px}
+ .rig-head{gap:.5rem;padding-block:.25rem}
+ .rig-head small span{display:none}
+ .rig-head small{font-size:.65rem}
+ .rig-head h2{font-size:1.2rem}
+}
+@media(max-width:370px){
+ .hero .profiles{gap:0}
+ .hero .rig-entry{padding-inline:.65rem}
+ .hero .rig-entry .icon:last-child{display:none}
+}
