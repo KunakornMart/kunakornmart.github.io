@@ -197,6 +197,11 @@ theme.addEventListener('click', () => {
 });
 reflectTheme();
 const menu = $('#menu'), nav = $('#nav');
+const menuSymbols={experience:'bag',education:'layers',awards:'star',research:'agents',projects:'folder',field:'fork',certifications:'note'};
+for(const a of $$('a',nav)){
+  const icon=a.id==='demo-shortcut'?'screen':menuSymbols[a.hash.slice(1)];
+  if(icon)a.insertAdjacentHTML('afterbegin',wfDraw(icon));
+}
 function setMenu(open) {
   nav.classList.toggle('open', open);
   menu.setAttribute('aria-expanded', String(open));
@@ -204,7 +209,10 @@ function setMenu(open) {
 menu.addEventListener('click', () => {
   const open = !nav.classList.contains('open');
   setMenu(open);
-  if (open) $('a', nav).focus();
+  if(open){
+    nav.scrollTop=0;
+    if(menu.matches(':focus-visible'))$('a',nav).focus({preventScroll:true});
+  }
 });
 document.addEventListener('click', event => {
   if (!menu.contains(event.target)) setMenu(false);
@@ -223,17 +231,22 @@ const clock = $('#bkk');
 const timeFormat = new Intl.DateTimeFormat('en-GB', {
   hour:'2-digit', minute:'2-digit', hourCycle:'h23', timeZone:'Asia/Bangkok'
 });
+let clockTimer;
 function updateClock() {
-  clock.textContent = timeFormat.format(new Date());
+  clearTimeout(clockTimer);
+  if(document.hidden)return;
+  const now=new Date();
+  clock.textContent = timeFormat.format(now);
   clock.dateTime = clock.textContent;
   clock.parentElement.hidden = false;
   const here=$('#here');
   here.textContent=clock.textContent;
   here.dateTime=clock.dateTime;
   here.parentElement.hidden=false;
+  clockTimer=setTimeout(updateClock,60000-now.getTime()%60000);
 }
+document.addEventListener('visibilitychange',updateClock);
 updateClock();
-setInterval(updateClock, 15000);
 const captions = {
   portrait:'Kunakorn Pruksakorn', reconciliation:'Payment reconciliation',
   segmentation:'Thai word segmentation', industrial:'Flare gas monitoring',
@@ -264,6 +277,14 @@ const archive = $('#archive'), toggle = $('.filters button'), search = $('#query
 const entries = $$('.entry'), filters = $$('.filters button');
 const dialog = $('#project'), info = $('#project-info');
 const byID = new Map(entries.map(entry => [entry.id, entry]));
+const demoFilter=$('#demo-filter');
+const demoSelector='.a17,.route-sample,[data-demo="words"],.signal-demo,.plc-trace';
+const demoEntries=new Set(entries.filter(entry=>$(demoSelector,entry)));
+$('span',demoFilter).textContent=demoEntries.size;
+for(const link of $$('.job-links a')){
+  const entry=byID.get(link.hash.slice(1));
+  if(entry)link.insertAdjacentHTML('afterbegin',flowIcon(entry));
+}
 let category = 'All';
 function showEveryProject(){
   search.value='';
@@ -272,9 +293,15 @@ function showEveryProject(){
   filterProjects();
 }
 
+// A distant jump should not wake every gallery canvas along the way.
+function bringIntoView(target){
+  if(!target)return;
+  const longJump=Math.abs(target.getBoundingClientRect().top)>innerHeight*1.5;
+  target.scrollIntoView({block:'start',behavior:longJump?'instant':'auto'});
+}
 $('#back-filters').addEventListener('click',event=>{
   event.preventDefault();
-  archive.scrollIntoView();
+  bringIntoView(archive);
   filters[0].focus({preventScroll:true});
 });
 // Index once. Keep terms from adjacent chips separate and Thai marks attached.
@@ -315,24 +342,42 @@ function containsTerm(index, term) {
   return /^[a-z]{4,}$/.test(term) && index.names.some(name => name.startsWith(term));
 }
 function filterProjects() {
+  demoFilter.setAttribute('aria-pressed',String(category==='Demos'));
   let count = 0;
   const query = search.value.trim();
   const words = searchTokens(query);
   entries.forEach((entry, i) => {
-    const group = category === 'All' || entry.dataset.group === category;
+    const group = category==='Demos' ? demoEntries.has(entry) : category==='All'||entry.dataset.group===category;
     const matches = !query || (words.length > 0 && words.every(word => containsTerm(projectIndexTerms[i], word)));
-    entry.hidden = !(group && matches);
-    if (!entry.hidden) {
-      if (archive.dataset.layout!=='reel' && count < 6 && entry.animate && !root.classList.contains('still') && !matchMedia('(prefers-reduced-motion: reduce)').matches &&
-          (search===document.activeElement || filters.includes(document.activeElement))) {
+    const hidden=!(group&&matches);
+    const changed=hidden!==entry.hidden;
+    if(changed)entry.hidden=hidden;
+    if (!hidden) {
+      if (changed && archive.dataset.layout!=='reel' && count < 6 && entry.animate && !root.classList.contains('still') && !matchMedia('(prefers-reduced-motion: reduce)').matches &&
+          (search===document.activeElement || filters.includes(document.activeElement) || demoFilter===document.activeElement)) {
         entry.animate([{opacity:.5,transform:'translateY(6px)'},{opacity:1,transform:'none'}], {duration:230,delay:Math.min(count,6)*28,fill:'backwards'});
       }
       count++;
     }
   });
-  $('#count').textContent = count + ' of ' + entries.length + ' projects';
+  const counter=$('#count');
+  const caption=category==='Demos'?count+' of '+demoEntries.size+' demos':count+' of '+entries.length+' projects';
+  if(counter.textContent!==caption)counter.textContent=caption;
   $('#empty').hidden = count > 0;
 }
+function showDemos(){
+  search.value='';
+  category='Demos';
+  filters.forEach(button=>button.setAttribute('aria-pressed','false'));
+  filterProjects();
+}
+demoFilter.addEventListener('click',()=>category==='Demos'?showEveryProject():showDemos());
+$('#demo-shortcut').addEventListener('click',event=>{
+  if(plainActivation(event)){
+    showDemos();
+    demoFilter.focus({preventScroll:true});
+  }
+});
 filters.forEach(button => button.addEventListener('click', () => {
   const above=$('.entries').getBoundingClientRect().top < 0;
   category = category===button.textContent?'All':button.textContent;
@@ -355,9 +400,15 @@ let projectSet=[], projectIndex=0, directEntry;
 let copyRequest;
 const pageButtons=$$('#project-nav button');
 const caseSwitch=$('#case-switch');
-const demoSelector='.a17,.route-sample,[data-demo="words"],.signal-demo,.plc-trace';
+const projectHash=(entry,demo)=>demo?'#demo-'+entry.id.slice(2):'#'+entry.id;
+function hashEntry(){
+  const id=location.hash.slice(1);
+  if(!id.startsWith('demo-'))return byID.get(id);
+  const target=byID.get('p-'+id.slice(5));
+  return demoEntries.has(target)?target:null;
+}
 for (const [index,entry] of entries.entries()) {
-  if(!$(demoSelector,entry))continue;
+  if(!demoEntries.has(entry))continue;
   for(const word of ['demo','demos','interactive','เดโม'])projectIndexTerms[index].words.add(word);
   const hint=document.createElement('span');
   hint.className='demo-hint';
@@ -366,12 +417,24 @@ for (const [index,entry] of entries.entries()) {
 }
 // The same controls serve the full case and the compact demo. Changing views
 // preserves the visitor’s inputs and never creates a second Back step.
+function mountCover(entry){
+  const cover=$('.tile-art',entry).cloneNode(true);
+  $$('.tile-open,.tile-prize',cover).forEach(el=>el.remove());
+  cover.classList.remove('lit');
+  cover.removeAttribute('style');
+  $('#project-art').replaceChildren(cover);
+}
 function setCaseView(focusDemo,animate=false){
   const demo=$(demoSelector,info);
   const active=!!demo&&focusDemo;
   demo?.classList.add('demo-content');
   caseSwitch.hidden=!demo;
+  const share=$('#share');
+  share.title=active?'Copy demo link':'Copy project link';
+  share.setAttribute('aria-label',share.title);
   dialog.classList.toggle('demo-view',active);
+  // A detached clone with an image src can start a request even when hidden.
+  if(!active&&!$('#project-art').firstChild)mountCover(projectSet[projectIndex]);
   $('span',caseSwitch).textContent=active?'Full project':'Try demo';
   dialog.scrollTop=0;
   if(animate&&!motionOff()){
@@ -380,9 +443,11 @@ function setCaseView(focusDemo,animate=false){
   }
 }
 caseSwitch.addEventListener('click',()=>{
+  clearCopy();
   const demo=!dialog.classList.contains('demo-view');
   setCaseView(demo,true);
-  history.replaceState({...history.state,demo},'',location.href);
+  const entry=projectSet[projectIndex];
+  history.replaceState({...history.state,demo},'',projectHash(entry,demo));
 });
 function displayProject(entry, step=0) {
   clearCopy(copyRequest?.panel?.contains(document.activeElement));
@@ -393,13 +458,7 @@ function displayProject(entry, step=0) {
   projectIndex=projectSet.indexOf(entry);
   $('#project-position').textContent=String(projectIndex+1).padStart(2,'0')+' / '+String(projectSet.length).padStart(2,'0');
   pageButtons.forEach(b=>b.disabled=projectSet.length<2);
-  const cover = $('.tile-art',entry).cloneNode(true);
-  $$('.tile-open,.tile-prize',cover).forEach(el=>el.remove());
-  const img=$('img',cover);
-  img.loading='eager';
-  cover.classList.remove('lit');
-  cover.removeAttribute('style');
-  $('#project-art').replaceChildren(cover);
+  $('#project-art').replaceChildren();
   const title = $('#project-name');
   title.textContent = $('.tile-title',entry).textContent;
   const source=document.createElement('span'), year=document.createElement('span');
@@ -424,7 +483,7 @@ function displayProject(entry, step=0) {
     stages.forEach((button, i) => button.addEventListener('click', () => activate(i)));
     activate(0);
   }
-  setCaseView(!!history.state?.demo);
+  setCaseView(location.hash.startsWith('#demo-'));
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
   if(!step)$('#close').focus({preventScroll:true});
@@ -435,8 +494,9 @@ function displayProject(entry, step=0) {
       title.scrollIntoView({block:'nearest',behavior:'instant'});
     }
   }
-  if(step&&!motionOff()&&cover.animate){
-    cover.animate([{opacity:.45,transform:'translateX('+(step*15)+'px)'},{opacity:1,transform:'none'}],{duration:215,easing:'ease-out'});
+  const visual=dialog.classList.contains('demo-view')?$('.demo-content',info):$('#project-art');
+  if(step&&!motionOff()&&visual?.animate){
+    visual.animate([{opacity:.45,transform:'translateX('+(step*15)+'px)'},{opacity:1,transform:'none'}],{duration:215,easing:'ease-out'});
   }
 }
 // A fragment can be many screens away from the card that opened a dialog.
@@ -468,13 +528,16 @@ function visitProject(entry, trigger=document.activeElement) {
   rememberView(trigger);
   directEntry=null;
   projectTrigger=trigger;
-  if (location.hash !== '#' + entry.id) history.pushState({project:entry.id,demo:trigger.hasAttribute('data-open-demo')}, '', '#' + entry.id);
+  const demo=demoEntries.has(entry) && (trigger.hasAttribute('data-open-demo') ||
+    (category==='Demos' && !!trigger.closest('.entry')));
+  const fragment=projectHash(entry,demo);
+  if(location.hash!==fragment)history.pushState({project:entry.id,demo},'',fragment);
   displayProject(entry);
 }
 function closeProject() {
   if (!dialog.open) return;
   dialog.close();
-  if (history.state?.project === location.hash.slice(1)) {
+  if (history.state?.project && history.state.project===hashEntry()?.id) {
     history.back();
   } else {
     // A deep link has no opener. Keep the browser's position on the original
@@ -517,7 +580,8 @@ $$('.job-links a,.ed-work,.hero a[href^="#p-"],#selected a[href^="#p-"]').forEac
 function pageProject(step){
   if(projectSet.length<2)return;
   const entry=projectSet[(projectIndex+step+projectSet.length)%projectSet.length];
-  history.replaceState(history.state?.project?{project:entry.id}:null,'','#'+entry.id);
+  const demo=dialog.classList.contains('demo-view') && projectSet.every(item=>demoEntries.has(item));
+  history.replaceState(history.state?.project?{project:entry.id,demo}:null,'',projectHash(entry,demo));
   displayProject(entry,step);
 }
 pageButtons.forEach((b,i)=>b.addEventListener('click',()=>pageProject(i?1:-1)));
@@ -542,6 +606,7 @@ function swipeAcross(element, onChange, enabled=()=>true){
   },{passive:true});
 }
 swipeAcross($('#project-art'),pageProject);
+swipeAcross($('#project-name'),pageProject,()=>dialog.classList.contains('demo-view'));
 $('#close').addEventListener('click', closeProject);
 dialog.addEventListener('cancel', event => {
   event.preventDefault();
@@ -562,11 +627,11 @@ dialog.addEventListener('click', event => {
     history.replaceState(null, '', anchor.hash);
     const destination=document.getElementById(anchor.hash.slice(1));
     destination?.focus({preventScroll:true});
-    destination?.scrollIntoView();
+    bringIntoView(destination);
   }
 });
 function followFragment() {
-  const hash = location.hash, entry = byID.get(hash.slice(1));
+  const entry=hashEntry();
   if (entry) {
     if(!dialog.open){
       if(!history.state?.project)directEntry=entry;
@@ -690,7 +755,7 @@ async function copyText(value, message, trigger) {
 window.addEventListener('pagehide',()=>clearCopy());
 $('#share').addEventListener('click', event => {
   const link = new URL(location.hash, $('link[rel=canonical]').href);
-  copyText(link.href, 'Project link copied', event.currentTarget);
+  copyText(link.href, dialog.classList.contains('demo-view')?'Demo link copied':'Project link copied', event.currentTarget);
 });
 $('#copy-email').addEventListener('click',event=>copyText($('.address a').textContent,'Email copied',event.currentTarget));
 // Five glass satellites orbit a rotating, projected point cloud.
@@ -849,6 +914,11 @@ function updateProgress(now) {
     bounds.amount = amount;
   }
 }
+// A single target can cross several thresholds in a fast swipe. Use its
+// final visibility before resuming animations or requesting a clip.
+function observeLatest(callback, options){
+  return new IntersectionObserver(batch=>callback(batch[batch.length-1]),options);
+}
 function trackReading() {
   if (progressPending) return;
   progressPending = true;
@@ -1006,7 +1076,7 @@ function startStudio() {
 
   const assets = $('#clips');
   const stills = JSON.parse($('#posters').textContent);
-  const narrow=matchMedia('(max-width: 600px)');
+  const narrow=matchMedia('(max-width:600px), (max-height:525px)');
   const posterPath=name=>narrow.matches ? stills[name]?.replace('/motion/','/motion/small/') : stills[name];
   const imageURL = data => data.startsWith('assets/') ? data : 'data:image/webp;base64,' + data;
   const posterURL = name => stills[name] ? 'url("'+imageURL(posterPath(name))+'")' : '';
@@ -1149,7 +1219,7 @@ function startStudio() {
       if('ResizeObserver' in window)new ResizeObserver(()=>{if(still)refresh()}).observe(button);
     }
     if('IntersectionObserver' in window){
-      const approach=new IntersectionObserver(([entry])=>{
+      const approach=observeLatest(entry=>{
         if(!entry.isIntersecting)return;
         approach.disconnect();start();
       },{rootMargin:'250px 0px'});
@@ -1158,7 +1228,9 @@ function startStudio() {
   }
   inlineModel($('.miniature'));
 
-  const visible = () => (onScreen || viewer.open) && !obscured();
+  // The stage stays observed inside the viewer. On short screens its story
+  // can scroll the entire model out of view without closing the dialog.
+  const visible = () => onScreen && !obscured();
 
   // Keep the last painted model in place until a new poster or frame is ready.
   // Only the artwork moves. Both the dock and captions stay on their own plane.
@@ -1571,7 +1643,7 @@ function startStudio() {
   document.addEventListener('visibilitychange',visibilityChanged);
   for(const box of [...overlays,viewer])new MutationObserver(visibilityChanged).observe(box,{attributes:true,attributeFilter:['open']});
   if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([entry])=>{
+    observeLatest(entry=>{
       onScreen=entry.isIntersecting && entry.intersectionRatio>=.18;
       visibilityChanged();
     },{threshold:[0,.18]}).observe(studio);
@@ -1656,7 +1728,7 @@ function startStudio() {
   render();
   map.hidden = false;
   if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([entry]) => map.classList.toggle('rsc-inview', entry.isIntersecting)).observe(map);
+    observeLatest(entry => map.classList.toggle('rsc-inview', entry.isIntersecting)).observe(map);
   } else map.classList.add('rsc-inview');
 })();
 // The distant field is static. Only small highlights move near the illustrations.
@@ -1788,7 +1860,7 @@ studySheet.addEventListener('click',e=>{
     history.replaceState(null,'',a.hash);
     const target=document.getElementById(dest);
     target?.focus({preventScroll:true});
-    target?.scrollIntoView();
+    bringIntoView(target);
   }
 });
 ;(()=>{
@@ -1848,8 +1920,18 @@ studySheet.addEventListener('click',e=>{
   zoom.addEventListener('click',()=>magnify());
   pane.addEventListener('click',e=>{
     if(e.target.tagName!=='IMG')return;
-    const r=e.target.getBoundingClientRect();
-    magnify((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height);
+    const img=e.target;
+    if(pane.classList.contains('enlarged') || !e.detail){magnify();return}
+    if(!img.naturalWidth||!img.naturalHeight)return;
+    // The image can be much narrower than its element (especially a badge).
+    const r=img.getBoundingClientRect(), style=getComputedStyle(img);
+    const scale=Math.min((r.width-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight))/img.naturalWidth,
+      (r.height-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom))/img.naturalHeight,
+      style.objectFit==='scale-down'?1:Infinity);
+    if(scale<=0)return;
+    const x=.5+(e.clientX-r.left-r.width/2)/(img.naturalWidth*scale);
+    const y=.5+(e.clientY-r.top-r.height/2)/(img.naturalHeight*scale);
+    if(x>=0 && x<=1 && y>=0 && y<=1)magnify(x,y);
   });
   function render(item,index){
     const cert=index>=0, differentSite=item.original.startsWith('https://');
@@ -2532,7 +2614,7 @@ studySheet.addEventListener('click',e=>{
   }
   const resize=()=>{if(!frame)frame=requestAnimationFrame(render)};
   if('IntersectionObserver' in window && !navigator.connection?.saveData){
-    new IntersectionObserver(([e])=>box.classList.toggle('live',e.isIntersecting)).observe(box);
+    observeLatest(e=>box.classList.toggle('live',e.isIntersecting)).observe(box);
   }
   if('ResizeObserver' in window)new ResizeObserver(resize).observe(hero);
   new MutationObserver(resize).observe(root,{attributes:true,attributeFilter:['data-theme']});
@@ -2686,7 +2768,7 @@ studySheet.addEventListener('click',e=>{
   const refresh=()=>{changed=true;queue()};
   new MutationObserver(refresh).observe($('#count'),{childList:true});
   if('IntersectionObserver' in window){
-    new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(visible)refresh()},{rootMargin:'200px'}).observe(archive);
+    observeLatest(entry=>{visible=entry.isIntersecting;if(visible)refresh()},{rootMargin:'200px'}).observe(archive);
   }else visible=true;
   if('ResizeObserver' in window)new ResizeObserver(refresh).observe(document.body);
   scrollViews.push(draw);
@@ -2731,7 +2813,7 @@ studySheet.addEventListener('click',e=>{
 // Light follows the pointer on the stage without changing the model's drag plane.
 ;(() => {
   const scene=$('.studio'), label=$('.stage-caption'), first=$('.job .role-row'), tracks=$('.tracks',scene);
-  if('IntersectionObserver' in window)new IntersectionObserver(([it])=>first.classList.toggle('in-frame',it.isIntersecting)).observe(first);
+  if('IntersectionObserver' in window)observeLatest(it=>first.classList.toggle('in-frame',it.isIntersecting)).observe(first);
   let motion;
   const reset=()=>{tracks.style.removeProperty('--ox');tracks.style.removeProperty('--oy')};
   scene.addEventListener('pointermove',e=>{
@@ -2829,7 +2911,7 @@ studySheet.addEventListener('click',e=>{
     if(canRun())ticking=requestAnimationFrame(tick);
   }
   if('ResizeObserver' in window)new ResizeObserver(resize).observe(board);
-  if('IntersectionObserver' in window)new IntersectionObserver(([e])=>{visible=e.isIntersecting;sync()}).observe(link);
+  if('IntersectionObserver' in window)observeLatest(e=>{visible=e.isIntersecting;sync()}).observe(link);
   link.addEventListener('pointermove',e=>{
     if(e.pointerType!=='mouse'||motionOff())return;
     const r=link.getBoundingClientRect();
@@ -2913,11 +2995,13 @@ studySheet.addEventListener('click',e=>{
   }
   addEventListener('hashchange',openReelLink);
   openReelLink();
-  new MutationObserver(update).observe($('#count'),{childList:true});
+  // A new search can change every card without changing the result count.
+  const results=new MutationObserver(update);
+  for(const entry of entries)results.observe(entry,{attributeFilter:['hidden']});
   // Let the mobile chapter controls yield to the scrubber and next button.
   if('IntersectionObserver' in window){
     const chapters=$('#chapters');
-    new IntersectionObserver(([entry])=>{
+    observeLatest(entry=>{
       chapters.classList.toggle('reel-in-view',entry.isIntersecting);
     }).observe(nav);
   }
@@ -3064,7 +3148,7 @@ studySheet.addEventListener('click',e=>{
   place();
   field.classList.add('field-ready');
   if('IntersectionObserver' in window){
-    new IntersectionObserver(([entry])=>model.classList.toggle('in-view',entry.isIntersecting)).observe(model);
+    observeLatest(entry=>model.classList.toggle('in-view',entry.isIntersecting)).observe(model);
   }
 })();
 // A single reflection while the medals turn into view. No idle canvas or scroll listener.

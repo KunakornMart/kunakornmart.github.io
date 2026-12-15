@@ -9,8 +9,8 @@
 <meta name="theme-color" content="#080d17">
 <link rel="preload" href="assets/fonts/grotesk-bold.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="assets/fonts/sans.woff" as="font" type="font/woff" crossorigin>
-<link rel="preload" as="image" media="(max-width:600px)" href="assets/motion/small/arm-poster.webp" fetchpriority="high">
-<link rel="preload" as="image" media="not all and (max-width:600px)" href="assets/motion/arm-poster.webp" fetchpriority="high">
+<link rel="preload" as="image" media="(max-width:600px), (max-height:525px)" href="assets/motion/small/arm-poster.webp" fetchpriority="high">
+<link rel="preload" as="image" media="(min-width:601px) and (min-height:526px)" href="assets/motion/arm-poster.webp" fetchpriority="high">
 <link rel="canonical" href="https://kunakornmart.github.io/">
 <meta property="og:title" content="Kunakorn Pruksakorn · AI Engineer &amp; Assistant Manager">
 <meta property="og:description" content="From brewery production lines to payment reconciliation at MTS Gold Group. Projects, code and research by Mart.">
@@ -39,7 +39,7 @@ try {
   if (localStorage.getItem('mart-theme') === 'light') document.documentElement.dataset.theme = 'light';
 } catch {}
 </script>
-<link rel="stylesheet" href="assets/portfolio.css?v=e908e7c9c">
+<link rel="stylesheet" href="assets/portfolio.css?v=febf31c76">
 <!--
 Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)
 
@@ -345,7 +345,7 @@ try {
  }
 } catch {}
 </script>
-<script defer src="assets/portfolio.js?v=3cd5d8b25" onerror="document.documentElement.classList.remove('boot')"></script>
+<script defer src="assets/portfolio.js?v=cccfaa970" onerror="document.documentElement.classList.remove('boot')"></script>
 <script defer src="assets/cases.js?v=fd5f29f21"></script>
 </head>
 <body id="top">
@@ -446,7 +446,7 @@ try {
   </g></svg>
  </a>
  <nav id="nav" aria-label="Main">
-  <a href="#experience">Experience</a><a href="#education">Education</a><a href="#awards">Awards</a><a href="#research">Research</a><a href="#projects">Projects</a><a href="#certifications">Credentials</a>
+  <a href="#experience">Experience</a><a href="#education">Education</a><a href="#awards">Awards</a><a href="#research">Research</a><a href="#projects">Projects</a><a class="mobile-jump" href="#projects" id="demo-shortcut">Demos</a><a class="mobile-jump" href="#field">How I work</a><a href="#certifications">Credentials</a>
  </nav>
  <div class="modes">
   <button class="icon-button js-only" id="ambient" aria-label="Pause motion" title="Pause motion" type="button"><svg class="icon glint" viewBox="0 0 24 24" aria-hidden="true"><use href="#glint"/></svg></button>
@@ -462,7 +462,7 @@ try {
    <p class="kicker">Hi, I’m Mart</p>
    <h1 id="name">Kunakorn<br><em>Pruksakorn</em><span>.</span></h1>
    <p class="role">AI Engineer at MTS Gold Group<span>Assistant Manager</span></p>
-   <p class="bio">I started out programming brewery controls. Now I build tools for checking payments at the branch and tracking support tickets in chat.</p>
+   <p class="bio">I started with control systems at a brewery. Now I build tools to review payments and track support tickets in chat.</p>
    <div class="actions">
     <a class="primary" data-open-demo href="#p-reconciliation">Try the payment demo <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a>
     <a class="all-work" href="#projects"><svg class="icon grid" viewBox="0 0 24 24" aria-hidden="true"><use href="#grid"/></svg> All projects</a>
@@ -622,12 +622,15 @@ try {
     </div>
     <div class="job-copy career">
      <div class="role-row"><h4>Assistant Manager</h4><span class="date">Dec 2026 – Present</span></div>
-     <p>I run the day-to-day work of the division. I set priorities for our AI, data and software projects, write code and test changes with the teams who use our tools.</p>
-     <p>I’m working with our compliance team on a review screen. When a transaction gets flagged, they’ll see it alongside the customer’s profile and relevant news.</p>
+     <p>I manage the division’s day-to-day work and set priorities across AI, data and software projects. I still write code and test changes with the people who use our tools.</p>
+     <p>Our compliance team needs to see a flagged transaction, the customer’s profile and relevant news together. We’re designing a screen for that review.</p>
      <div class="role-row"><h4>Senior AI Engineer</h4><span class="date">Aug – Dec 2026</span></div>
      <p>I built our ticketing system and connected it to Mochi, a chat assistant. Colleagues can check a ticket or ask how to file a request.</p>
-     <p>For gold buybacks, branch staff walked me through cases involving missing and duplicate payments. Together we decided which transfers the tool could match automatically and which needed a person to review them.</p>
-     <div class="job-links"><a href="#p-request-tracking">Mochi &amp; tickets <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a><a href="#p-reconciliation">Reconciliation <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a><a href="#p-reconciliation">Payment review <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a><a href="#p-reconciliation">Reconciliation <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a></div>
+     <p>Branch staff showed me how they investigate missing or duplicate payments for gold buybacks. Together we decided which transfers the tool could match automatically and which needed a second look.</p>
+     <div class="job-links">
+      <a href="#p-request-tracking">Mochi &amp; tickets <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a>
+      <a href="#p-reconciliation">Payment review <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a>
+     </div>
     </div>
    </article>
    <article class="job">
@@ -641,7 +644,11 @@ try {
      <p>I looked after Siemens S7-1500 controllers and Braumat SCADA on the production lines. When a battery alarm came in, the first question was which cabinet to check.</p>
      <p>I built a dashboard that showed the maintenance team which PLC raised the alarm and how often it had happened. That project won first prize at Boon Rawd Excellence in Manufacturing in 2025.</p>
      <p>Later, I used OCR and vector search to build a RAG assistant for our Braumat manuals and I/O lists. I also used production history to forecast CO₂ demand.</p>
-     <div class="job-links"><a href="#p-plc-batteries">PLC alerts <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a><a href="#p-flare">Flare gas <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a><a href="#p-co2-forecast">CO₂ forecast <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a><a href="#p-flare">Flare gas IoT <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a><a href="#p-flare">Flare gas <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a><a href="#p-co2-forecast">CO₂ forecast <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a></div>
+     <div class="job-links">
+      <a href="#p-plc-batteries">PLC alerts <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a>
+      <a href="#p-flare">Flare gas IoT <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a>
+      <a href="#p-co2-forecast">CO₂ forecast <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a>
+     </div>
     </div>
    </article>
   </div>
@@ -882,11 +889,11 @@ try {
      <p>The momentum agent checked five days of price changes against trading volume.</p>
      <p>The catalyst agent looked at news and considered whether the market had already reacted.</p>
      <p>The technical agent compared signals from RSI, MACD, moving averages and Bollinger Bands.</p>
-     <p>The liquidity agent checked how consistently the stock traded and whether a position was practical to execute.</p>
+     <p>The liquidity agent checked how regularly each stock traded and how easy it would be to buy or sell.</p>
      <p>The risk agent examined volatility, potential losses and five-day value at risk.</p>
     </div>
    </div>
-   <p class="research-limits">I tracked the picks against three benchmarks for nine weeks. That was enough to see where the agents disagreed, but too short to judge long-term returns.</p>
+   <p class="research-limits">I tracked the weekly picks against the Nasdaq-100, the S&amp;P 500 and XLK. The nine-week trial let me study where the agents disagreed, but it was too short to judge long-term returns.</p>
    <p class="citation"><cite>An Agentic Artificial Intelligence Framework for Weekly Stock Portfolio Selection in the United States Technology Sector</cite></p>
    <div class="links">
     <a href="https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6837695"><svg class="icon paper" viewBox="0 0 24 24" aria-hidden="true"><use href="#paper"/></svg> Preprint</a>
@@ -905,7 +912,13 @@ try {
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.7" y="4.1" width="10.6" height="15.8" rx="2.3"/><path d="M3.7 6H2.4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1.3M20.3 6h1.3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-1.3"/></svg><span>Reel</span>
      </button>
     </div>
-    <label class="search js-only"><svg class="icon magnify" viewBox="0 0 24 24" aria-hidden="true"><use href="#magnify"/></svg><input id="query" type="search" aria-label="Search projects, tools or demos" placeholder="Projects, tools or demos" autocomplete="off"></label>
+    <div class="project-tools js-only">
+     <label class="search"><svg class="icon magnify" viewBox="0 0 24 24" aria-hidden="true"><use href="#magnify"/></svg><input id="query" type="search" aria-label="Search projects, tools or demos" placeholder="Search projects" autocomplete="off"></label>
+     <button type="button" id="demo-filter" aria-pressed="false" aria-controls="project-list">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/><path fill="currentColor" d="M9.5 7.8v8.4l7-4.2z"/></svg>
+      Demos <span></span>
+     </button>
+    </div>
    </div>
    <div class="row filter-row js-only">
     <div class="filters" role="group" aria-label="Filter by category">
@@ -974,7 +987,7 @@ try {
          A transfer for A17 appears at 00:02 on July 1, four minutes after the order. The reference and amount agree, so it’s a candidate for review. If there are two transfers or neither one matches, a reviewer needs to check the original records.
         </div>
        </div>
-       <p>I’m building a view that puts the order next to the bank entries. The example above uses simple rules to find possible matches. I’m also testing whether a local language model can suggest useful follow-up checks when the records disagree.</p>
+       <p>I’m building a screen where reviewers can compare an order with the bank records. The demo uses rules to flag possible matches. I’m also testing whether a local language model can suggest what to check when the records disagree.</p>
        <div class="chips"><span>Python</span><span>FastAPI</span><span>PostgreSQL</span><span>Local LLM evaluation</span></div>
       </div>
     </details>
@@ -1128,7 +1141,7 @@ try {
         <thead><tr><th scope="col">Headlines</th><th scope="col">Sarcastic</th><th scope="col">Other</th></tr></thead>
         <tbody><tr><th scope="row">1,028</th><td>514</td><td>514</td></tr></tbody>
        </table>
-       <p>The fine-tuned GPT-4o run reported an F1 score of 89.17%. Comparing runs also requires the same test split, positive class and averaging method.</p>
+       <p>The fine-tuned GPT-4o model scored 89.17% F1 on this task. I’d only compare that score with runs that use the same test split, positive class and averaging method.</p>
        <p>The repository includes the labels and experiment notes so you can inspect the examples behind the scores.</p>
        <div class="chips"><span>WangchanBERTa</span><span>CNN</span><span>BiLSTM</span><span>GPT-4o</span></div>
        <div class="links"><a href="https://github.com/KunakornMart/ThaiSarc_V1"><svg class="icon gh" viewBox="0 0 24 24" aria-hidden="true"><use href="#gh"/></svg> View code</a></div>
@@ -1250,7 +1263,7 @@ try {
       </summary>
       <div class="info">
        <p>I paired the brewery’s production history with its CO₂ consumption records in Pandas. I used that time series to estimate how much gas the production team would need.</p>
-       <p>Once we had the actual readings, we could go back to the periods where demand differed most from the forecast. A gap gave us a starting point for checking what was running on the line at the time.</p>
+       <p>I compared the forecast with actual CO₂ use. For the biggest gaps, we could look back at what was running on the line at the time.</p>
        <div class="chips"><span>Python</span><span>Pandas</span><span>Time series</span></div>
       </div>
     </details>
@@ -1599,7 +1612,7 @@ try {
   </div>
   <section id="degree-nida">
    <h3>Data Analytics and Data Science</h3>
-   <p>I spent much of my time at NIDA on two questions. Could a group of language models agree on a weekly stock portfolio? And could a model tell when a Thai headline was sarcastic?</p>
+   <p>At NIDA, I studied how to combine five AI agents’ scores into a weekly stock portfolio. I also tested how well language models could spot sarcasm in Thai headlines.</p>
    <h4>Weekly stock selection</h4>
    <p>I used LangGraph to give five agents different questions about the same 90 U.S. technology stocks. I ran Llama 3.3 70B through Groq, combined the scores and tracked five picks each week.</p>
    <p>Over nine weeks in 2025, the portfolio returned 32.99% cumulatively. That’s one short trial. I’d want to see how it holds up in other market conditions.</p>
@@ -1616,7 +1629,7 @@ try {
   </section>
   <section id="degree-kmitl">
    <h3>Balancing a beam with machine vision</h3>
-   <p>For my final project I built a single-axis beam control system. I used a camera for feedback and compared fuzzy logic with a PID controller on the same setup.</p>
+   <p>For my final project, I built a single-axis beam control system with camera feedback. I tested a fuzzy logic controller and a PID controller on the same setup.</p>
    <h4>Controls lab</h4>
    <p>I calibrated sensors, tuned PID loops and programmed Siemens PLCs with TIA Portal and STEP 7. When a reading looked wrong on a SCADA screen, I could work back through the signal path to the instrument.</p>
    <h4>Industrial communication</h4>
