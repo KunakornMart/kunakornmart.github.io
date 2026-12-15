@@ -10,6 +10,12 @@ function ease(t,a,b){
 const add=(p,v,k=1)=>p.map((x,i)=>x+k*v[i]);
 const between=(a,b,u)=>a.map((x,i)=>mix(x,b[i],u));
 const pickup=[-1.43,-.34,.57],drop=[-.36,1.13,.57],base=[1.2,-.48,.96];
+const upper=1.58,lower=1.72;
+const axes=[
+  ['Base',-4,48,3],
+  ['Shoulder',48,65,55],
+  ['Elbow',52,67,54]
+];
 const checkpoint=32;
 const times=[0,22,checkpoint,54,78,100];
 const channels=[
@@ -32,7 +38,6 @@ export function sample(progress,miss){
   const wrist=add(tool,[0,0,.78]);
   // Solve the two link lengths in the vertical plane through the wrist.
   const [x,y,z]=add(wrist,base,-1),r=hypot(x,y),d=hypot(r,z);
-  const upper=1.58,lower=1.72;
   const along=(upper*upper-lower*lower+d*d)/(2*d),rise=sqrt(Math.max(0,upper*upper-along*along));
   const reach=(along*r-rise*z)/d;
   const elbow=add(base,[reach*x/r,reach*y/r,(along*z+rise*r)/d]);
@@ -41,13 +46,29 @@ export function sample(progress,miss){
   return {t,stage,tool,wrist,elbow,axis,part,grip,held,bits,stopped:miss&&t===checkpoint};
 }
 
+// Free pose is a separate forward-kinematics exercise. Its small range
+// keeps the open tool above the stock and within the camera envelope.
+export function pose(angles=[]){
+  const [spin,lift,bend]=axes.map(([,min,max,home],i)=>
+    limit(Number.isFinite(angles[i])?angles[i]:home,min,max)*rad);
+  const axis=[sin(spin),cos(spin),0], reach=[-axis[1],axis[0],0];
+  function extend(start,length,elevation){
+    const point=add(start,reach,length*cos(elevation));
+    point[2]+=length*sin(elevation);
+    return point;
+  }
+  const elbow=extend(base,upper,lift),wrist=extend(elbow,lower,lift-bend);
+  return {axis,elbow,wrist,tool:add(wrist,[0,0,-.78]),manual:true,stopped:false,
+    grip:0,part:pickup.slice(),bits:[false,false,false]};
+}
+
 // Orthographic projection. Structural members are drawn back to front in
 // a bounded camera arc that keeps the conveyor on the left of the pedestal.
 function renderer(canvas,plate){
   const front=canvas.getContext('2d'), back=plate.getContext('2d');
   let c=front,previous;
   if(!front||!back)throw Error('Canvas unavailable');
-  let ca,sa,ce,se,draft;
+  let ca,sa,ce,se,draft,xray;
   const P=([x,y,z])=>[ca*x+sa*y,(ca*y-sa*x)*se-z*ce];
   const line=(a,b,ink,width=.01)=>{
     c.beginPath();c.moveTo(...a);c.lineTo(...b);
@@ -152,6 +173,19 @@ function renderer(canvas,plate){
     const a=P(start),d=P(end),L=hypot(d[0]-a[0],d[1]-a[1]);
     c.save();c.translate(...a);c.rotate(Math.atan2(d[1]-a[1],d[0]-a[0]));
     const edge=draft?ice:'#80b8ff';
+    if(xray){
+      path([[0,-r],[L,-b],[L,b],[0,r]],'#79d3ffb0',.014,'#4789ee42');
+      // Cable trunk and adjacent signal line stay inside the projected shell.
+      line([0,0],[L,0],'#3dc2ff3d',.15);
+      line([0,0],[L,0],cyan,.034);
+      line([0,.07],[L,.05],'#daedff',.011);
+      if(L>.64)for(let i=-2;i<=2;i++){
+        const x=L*.5+i*.058;
+        line([x-.025,-.081],[x+.012,.123],'#92eafaad',.016);
+      }
+      c.restore();
+      return;
+    }
     path([[0,-r],[L,-b],[L,b],[0,r]],edge,.014,draft?'#0a3667':grad([0,-r],[0,r],...blue));
     path([[0,-r*.61],[L,-b*.61],[L,b*.36],[0,r*.36]],draft?'#78bbf7':'#072774',.01,draft?'#114d89':'#2c6cda');
     line([.1,-r*.6],[L-.08,-b*.6],draft?cyan:'#c2dfff',.018);
@@ -159,7 +193,7 @@ function renderer(canvas,plate){
     for(let i=0;i<5;i++)line([L*.51+i*.05,-.034],[L*.51-.023+i*.05,.053],draft?ice:'#071940',.023);
     c.restore();
   }
-  function joint(o,axis,r){
+  function joint(o,axis,r,rotation){
     const a=P(o),b=P(add(o,axis,r*.7)),v=[b[0]-a[0],b[1]-a[1]];
     const angle=Math.atan2(v[1],v[0]);
     const depth=Math.max(.14,Math.abs((ca*axis[1]-sa*axis[0])*ce));
@@ -167,8 +201,28 @@ function renderer(canvas,plate){
     c.save();c.translate(...a);c.rotate(angle);
     const d=hypot(...v),k=r*depth;
     c.beginPath();c.ellipse(-d,0,k,r,0,PI/2,1.5*PI);c.ellipse(d,0,k,r,0,-PI/2,PI/2);
-    c.closePath();c.fillStyle=draft?'#123b69':grad([0,-r],[0,r],...blue);c.fill();
-    c.strokeStyle=edge;c.lineWidth=.012;c.stroke();
+    c.closePath();c.fillStyle=xray?'#06366488':draft?'#123b69':grad([0,-r],[0,r],...blue);c.fill();
+    c.strokeStyle=xray?'#97deff99':edge;c.lineWidth=.012;c.stroke();
+    if(xray){
+      // The output shaft and front gear share the same projected axis.
+      line([-d,0],[d,0],goldInk,r*.35);
+      disk([-d,0],k*.59,r*.59,0,'#ffab3436',goldInk,.01);
+      c.translate(d,0);c.scale(depth,1);
+      disk([0,0],r,r,0,'#03274799',cyan,.014);
+      disk([0,0],r*.91,r*.91,0,'#572d14cc','#fda853');
+      disk([0,0],r*.64,r*.64,0,'#171f30',goldInk,.022);
+      c.rotate(rotation);
+      const teeth=r>.25?18:12;
+      for(let i=0;i<teeth;i++){
+        c.rotate(2*PI/teeth);
+        line([r*.70,0],[r*.84,0],i===0?'#fff':goldInk,r*.105);
+        if(i%3===0)line([r*.28,0],[r*.61,0],'#df8d42',.026);
+      }
+      disk([0,0],r*.32,r*.32,0,'#cd772e',goldInk,.014);
+      disk([0,0],r*.14,r*.14,0,'#0a1629',ice,.009);
+      c.restore();
+      return;
+    }
     c.translate(d,0);c.scale(depth,1);
     const ring=(s,shade,line,w=.009)=>disk([0,0],s*r,s*r,0,shade,line,w);
     ring(1,draft?'#0a2750':grad([-r,-r],[r,r],...blue),edge);
@@ -190,9 +244,9 @@ function renderer(canvas,plate){
       c.strokeStyle=color;c.lineWidth=width;c.stroke();
     }
   }
-  function hand(s,side){
+  function hand(s,side,spread){
     const [x,y,z]=s.tool;
-    const dx=side*(.373-s.grip*.095);
+    const dx=side*(.373-s.grip*.095+.16*spread);
     box([x+dx,y,z-.072],.066,.36,.41,steel,.004);
     box([x+dx,y,z+.27],.135,.42,.12,carbon);
     line(P([x+dx-.027,y+.182,z-.02]),P([x+dx-.027,y+.182,z+.23]),goldInk,.018);
@@ -202,15 +256,37 @@ function renderer(canvas,plate){
     c.setLineDash([.055,.045]);
     path(pivots,'#c6ecffde',.012);
     for(const p of pivots)disk(p,.068,.068,0,'#082447',goldInk,.019);
-    path([P(pickup),P(add(pickup,[0,0,.93])),P(add(drop,[0,0,.93])),P(drop)],goldInk,.014);
+    if(!s.manual)path([P(pickup),P(add(pickup,[0,0,.93])),P(add(drop,[0,0,.93])),P(drop)],goldInk,.014);
     c.setLineDash([]);
   }
-  return (s,yaw,pitch,mode)=>{
-    ca=cos(yaw*rad);sa=sin(yaw*rad);ce=cos(pitch*rad);se=sin(pitch*rad);draft=mode;
+  function stack(s,spread){
+    const [x,y,z]=base, [tx,ty,tz]=s.tool;
+    c.setLineDash([.045,.052]);
+    for(const [u,v,h] of [[x,y,z],[tx,ty,tz+.6]]){
+      line(P([u,v,h-.35]),P([u,v,h+spread]),goldInk,.014);
+    }
+    c.setLineDash([]);
+    // Turntable coupling and two races, separated along the spindle.
+    drum(x,y,z-.19+.12*spread,.355,.055,steel);
+    drum(x,y,z-.12+.32*spread,.274,.08,gold);
+    drum(x,y,z-.005+.57*spread,.35,.053,blue);
+    for(let i=0;i<12;i++){
+      const a=i*PI/6;
+      disk(P([x+.265*cos(a),y+.265*sin(a),z+.055+.57*spread]),.036,.036,0,'#d2eeff','#273859');
+    }
+    drum(tx,ty,tz+.55+.24*spread,.16,.086,gold);
+    drum(tx,ty,tz+.67+.54*spread,.14,.085,steel);
+    for(const side of [-1,1]){
+      line(P([tx,ty,tz+.35]),P([tx+side*(.373-s.grip*.095+.16*spread),ty,tz+.35]),ice,.015);
+    }
+  }
+  return (s,yaw,pitch,mode,spread)=>{
+    ca=cos(yaw*rad);sa=sin(yaw*rad);ce=cos(pitch*rad);se=sin(pitch*rad);
+    draft=mode===1;xray=mode===2;
     const w=canvas.width,h=canvas.height;
     // Fit the far end of the cable and the nearest corner of the cell,
     // without zooming in and out as the links move.
-    const top=3.12-.007*(pitch-14);
+    const top=3.12-.007*(pitch-14)+spread*ce+(s.manual ? .73 : 0);
     const bottom=(2.315*Math.abs(sa)+1.73*ca)*se+.31*ce;
     const sc=Math.min(w/6.08,h/(top+bottom+.26));
     function prepare(context){
@@ -220,27 +296,48 @@ function renderer(canvas,plate){
       c.lineJoin='round';c.lineCap='round';
     }
     // Redraw the fixed tooling only for a camera, finish or size change.
-    const key=yaw+'|'+pitch+'|'+mode;
+    const key=yaw+'|'+pitch+'|'+mode+'|'+top;
     if(previous!==key||plate.width!==w||plate.height!==h){
       if(plate.width!==w)plate.width=w;
       if(plate.height!==h)plate.height=h;
-      prepare(back);deck();previous=key;
+      prepare(back);
+      if(xray)c.globalAlpha=.44;
+      deck();c.globalAlpha=1;previous=key;
     }
     prepare(front);
     const glow=s.stopped?'#ff9455':s.bits[2]?'#62ffd8':'#5b95ff';
     line(P([drop[0]-.34,drop[1]+.56,.371]),P([drop[0]+.34,drop[1]+.56,.371]),glow,.038);
-    const shade=P([s.part[0],s.part[1],.463]);
-    if(!draft)disk(shade,.33,.16,0,'#00071b85');
+    // Side lights indicate the bar's position until it leaves the belt.
+    if(!s.manual&&(s.t<32||s.stopped)){
+      for(const dx of [-.51,.51]){
+        const a=P([pickup[0]+dx,s.part[1]-.22,.432]);
+        const b=P([pickup[0]+dx,s.part[1]+.22,.432]);
+        line(a,b,s.stopped?'#ff954377':'#47d3ff55',.086);
+        line(a,b,s.stopped?glow:s.held?'#62ffd8':cyan,.032);
+      }
+    }
+    if(!draft){
+      const clearance=limit((s.part[2]-.57)/.93,0,1);
+      const shade=P([s.part[0],s.part[1],.463]);
+      disk(shade,.35+clearance*.13,.33*se+.09,0,clearance>.42?'#00071b45':'#00071b85');
+    }
+    if(spread>0)stack(s,spread);
+    c.save();
+    c.translate(0,-spread*ce);
     cable(s);
     link(base,s.elbow,.32,.255);link(s.elbow,s.wrist,.26,.168);
-    joint(base,s.axis,.384);joint(s.elbow,s.axis,.325);
+    const shoulder=xray?Math.asin((s.elbow[2]-base[2])/upper):0;
+    const arm=xray?Math.asin((s.wrist[2]-s.elbow[2])/lower):0;
+    joint(base,s.axis,.384,shoulder);
+    joint(s.elbow,s.axis,.325,arm-shoulder);
+    joint(s.wrist,s.axis,.219,-arm);
+    c.restore();
     const [x,y,z]=s.tool;
-    drum(x,y,z+.44,.124,.27,steel);
+    drum(x,y,z+.44,.124,.27-.14*spread,steel);
     drum(x,y,z+.444,.169,.096,blue);
-    joint(s.wrist,s.axis,.219);
-    hand(s,sa<0?-1:1);
+    hand(s,sa<0?-1:1,spread);
     bar(s.part);
-    hand(s,sa<0?1:-1);
+    hand(s,sa<0?1:-1,spread);
     box([x,y,z+.356],.89,.456,.13,carbon,.024);
     line(P([x-.328,y+.222,z+.417]),P([x+.328,y+.222,z+.417]),s.bits[1]?'#5fffd3':glow,.031);
     if(draft)overlay(s);
@@ -254,7 +351,8 @@ const notes=[
   ['Transfer','The wrist stays level while the base turns. The dashed line in Blueprint shows the route.'],
   ['Release','The bar has reached the tray. The jaws open and the grip signal drops.'],
   ['Cycle complete','One bar on the tray, nothing in the gripper. Both readings agree with the move.'],
-  ['Pickup missed','The bar slipped past the jaws. With no grip signal, the arm stops before lifting.']
+  ['Pickup missed','The bar slipped past the jaws. With no grip signal, the arm stops before lifting.'],
+  ['Free pose','Try raising the shoulder and bending the elbow. The wrist keeps the jaws level. The pickup cycle stays paused.']
 ];
 const icon=id=>'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#'+id+'"/></svg>';
 const markup=`
@@ -266,9 +364,9 @@ const markup=`
 .rig-grid button{gap:.48rem;min-height:44px;font-weight:620;font-size:.9rem;line-height:1.3;border-radius:9px}
 .rig-grid button:active{opacity:.8}
 .rig-grid button .icon{width:1.12rem;height:1.12rem}
-.rig-bar{justify-content:space-between;gap:4px;padding:1rem var(--pad) 0}
+.rig-bar{position:relative;justify-content:space-between;gap:4px;padding:1rem var(--pad) 0}
 .rig-bay :focus-visible{outline-color:#a8ceff}
-.rig-tools{padding:3px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.rig-tools{min-width:0;flex-wrap:wrap;padding:3px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
 .rig-tools button{color:var(--sub);flex:auto;padding:.3rem .87rem}
 .rig-tools button:is([aria-pressed=true],:hover){background:var(--lift);color:var(--fg)}
 .rig-tools button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--grid);color:var(--accent)}
@@ -276,6 +374,13 @@ const markup=`
 .rig-bar .rig-tools button,#rig-view{color:#b7c9e4}
 .rig-bar .rig-tools button:is([aria-pressed=true],:hover){background:#193665;color:#eef6ff}
 #rig-view:hover{color:#fff}
+#rig-view{min-width:44px}
+.rig-bay.see-through{background-color:#021723;background-image:radial-gradient(ellipse at 50% 55%,#0a877b3d,transparent 75%),radial-gradient(#79eace47 .6px,transparent .85px)}
+.rig-bay.see-through .rig-bar button[aria-pressed=true]{background:#0e4d54;box-shadow:inset 0 0 0 1px #46dfd26b}
+.rig-legend{position:absolute;inset:auto 0 .48rem;text-align:center;color:#e1e9ff;font:500 clamp(.66rem,1.15vw,.8rem)/1.4 var(--mono);pointer-events:none}
+.rig-legend b{color:#ffd882}
+.rig-legend em{font-style:normal;color:#61ede4;padding-inline-start:1.4em}
+.rig-bay:is(.see-through,.exploded) :is(.rig-angle,.rig-hint){display:none}
 .rig-figure{position:relative;width:100%;aspect-ratio:1.41;flex:auto;min-height:264px}
 .rig-figure canvas{position:absolute;width:100%;height:calc(100% - 25px);inset:0;display:block;touch-action:pinch-zoom;cursor:grab;outline-offset:-4px}
 .rig-figure canvas[tabindex]{z-index:1}
@@ -292,9 +397,18 @@ const markup=`
 #rig-run{flex:none;min-width:8rem;padding:.38rem .75rem;background:#245bed;color:white;box-shadow:inset 0 1px 0 #ffffff36,0 5px 20px #215bff30}
 #rig-run:hover{background:#174edf}
 .rig-pct{width:4ch;text-align:right;font-size:.86rem;color:#eff6ff}
-#rig-seek{flex:1;height:44px;cursor:pointer;appearance:none;-webkit-appearance:none;touch-action:pan-y;margin:0;background:linear-gradient(to right,#77adff var(--now,0%),#354660 var(--now,0%)) center/100% 4px no-repeat}
-#rig-seek::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:17px;height:17px;border:3px solid white;background:#4d97fd;box-shadow:0 0 0 5px #4d97fd38;border-radius:50%}
-#rig-seek::-moz-range-thumb{width:12px;height:12px;border:3px solid white;background:#4d97fd;border-radius:50%}
+#rig-speed{color-scheme:dark;border-radius:9px;border:1px solid #3a5072;background:#112341;color:#e8f2ff;font:600 1rem/1.1 var(--display);height:44px;min-width:4.35rem;text-align:center;cursor:pointer}
+#rig-speed:disabled{opacity:.65;cursor:default}
+.rig-grid input[type=range]{flex:1;height:44px;cursor:pointer;appearance:none;-webkit-appearance:none;touch-action:pan-y;margin:0;background:linear-gradient(to right,#77adff var(--now,0%),#354660 var(--now,0%)) center/100% 4px no-repeat}
+.rig-grid input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:17px;height:17px;border:3px solid white;background:#4d97fd;box-shadow:0 0 0 5px #4d97fd38;border-radius:50%}
+.rig-grid input[type=range]::-moz-range-thumb{width:12px;height:12px;border:3px solid white;background:#4d97fd;border-radius:50%}
+.rig-readout{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.25rem .65rem;background:#091527;padding:.98rem var(--pad);min-height:76px;border-top:1px solid #223857;font:500 .83rem/1.35 var(--mono);color:#9fc0ff}
+.rig-readout span{display:inline-flex;gap:.4em;align-items:center}
+.rig-readout b{color:#fff}
+.rig-axes label{display:flex;gap:.75rem;align-items:center;border-top:1px solid var(--line);min-height:3.45rem;font-size:.9rem}
+.rig-axes label span{width:5.2rem}
+.rig-axes label b{width:4ch;color:var(--accent);font:500 .85rem/1.15 var(--mono);text-align:end}
+.rig-axes input[type=range]{background:linear-gradient(to right,var(--accent) var(--now,0%),var(--line) var(--now,0%)) center/100% 4px no-repeat}
 .rig-guide{padding:var(--pad);align-self:center;min-width:0}
 .rig-report{padding:clamp(20px,3.2vw,42px) 0 1rem;min-height:13rem}
 .rig-report h3{font-size:clamp(1.7rem,2.55vw,2.25rem);margin-bottom:.55rem}
@@ -309,47 +423,79 @@ const markup=`
 #rig-reset:hover{background:var(--lift)}
 .rig-guide.missed h3,.rig-guide.missed #rig-reset{color:var(--gold)}
 .rig-guide.missed #rig-reset{border-color:currentColor}
+@media(max-width:1030px){
+ .rig-grid .rig-tools button{padding-inline:.5rem;font-size:.84rem}
+ #rig-view span{display:none}
+ .rig-playback{gap:.8rem}
+}
 @media(max-width:935px){
  .rig-grid{grid-template-columns:1.28fr 1fr}
  .rig-report{min-height:12rem}
  .rig-monitor div{grid-template-columns:7.5rem 1fr 3ch}
- .rig-tools button{padding-inline:.65rem}
+ .rig-guide .rig-tools button{padding-inline:.3rem}
 }
 @media(max-width:770px){
  .rig-grid{display:block}
  .rig-bar{padding-top:.6rem}
- .rig-playback{gap:.85rem;padding-block:.5rem}
+ .rig-playback{gap:.72rem;padding-block:.5rem}
+ .rig-readout{min-height:42px;padding-block:.5rem;font-size:.74rem}
+ .rig-axes label{min-height:44px}
  .rig-figure{aspect-ratio:1.33;min-height:215px;max-height:min(32dvh,350px)}
  .rig-grid button{font-size:.85rem}
  .rig-hint,.rig-angle{font-size:.65rem;bottom:.4rem}
  #rig-run{min-width:6.75rem;padding-inline:.48rem}
  .rig-guide{padding-block:.85rem max(.88rem,env(safe-area-inset-bottom))}
- .rig-report{padding:.75rem 0;min-height:7.4rem}
+ .rig-report{padding:.65rem 0;min-height:6.6rem}
  .rig-report h3{font-size:1.52rem;margin-bottom:.32rem}
  .rig-report p{font-size:.91rem;line-height:1.44}
  .rig-monitor div{font-size:.84rem;min-height:2.3rem}
  .rig-monitor svg{height:18px}
  #rig-reset{margin-top:.62rem}
 }
+@media(max-width:450px){
+ .rig-grid .rig-tools button{padding-inline:.38rem;font-size:.8rem}
+ .rig-guide .rig-tools button{padding-inline:.25rem}
+ .rig-bar .rig-tools{flex:auto}
+ .rig-playback{gap:.6rem}
+}
+@media(max-width:390px){
+ .rig-pct{display:none}
+}
 @media(max-width:356px){
- #rig-view span{display:none}
- #rig-view{width:44px}
+ #rig-view{position:absolute;z-index:2;right:4px;top:100%;background:#08162d87;border-radius:50%}
+ .rig-grid .rig-tools button{padding-inline:.23rem;font-size:.75rem}
+ .rig-readout{font-size:.7rem}
+ .rig-playback{gap:.44rem}
+ #rig-run{min-width:5.85rem;font-size:.8rem;padding-inline:.3rem;gap:.25rem}
  .rig-monitor div{grid-template-columns:7rem 1fr 3ch}
 }
-@media(max-height:520px) and (orientation:landscape){
+@media(min-width:613px) and (max-height:520px) and (orientation:landscape){
+ #robot-lab .rig-head{padding-block:.1rem}
  .rig-grid{display:grid;grid-template-columns:minmax(300px,1.5fr) minmax(248px,1fr)}
  .rig-bay{align-self:start}
+ .rig-bar{padding-top:.28rem}
+ .rig-figure{min-height:190px;max-height:calc(94dvh - 158px)}
+ .rig-guide{padding-block:.48rem}
+ .rig-report{min-height:0;padding:.5rem 0}
+ .rig-report h3{font-size:1.28rem;margin-bottom:.2rem}
+ .rig-report p{font-size:.86rem;line-height:1.35}
+ .rig-monitor div{min-height:2rem}
+ .rig-readout,.rig-playback{padding-block:.16rem;min-height:46px}
+ #rig-reset{margin-top:.4rem}
  #rig-view span{display:none}
  #rig-view{width:44px}
- .rig-tools button{padding-inline:.31rem}
+ .rig-grid .rig-tools button{padding-inline:.25rem;font-size:.75rem}
+ .rig-guide{padding-inline:.72rem}
+ .rig-pct{display:none}
 }
-@media(max-width:585px) and (orientation:landscape){.rig-grid{display:block}}
+@media(max-width:612px) and (orientation:landscape){.rig-grid{display:block}}
 </style>
  <div class="rig-grid">
   <div class="rig-bay">
    <div class="rig-bar">
     <div role="group" aria-label="Robot finish" class="rig-tools">
      <button aria-pressed="true">Alloy</button><button aria-pressed="false">Blueprint</button>
+     <button aria-pressed="false">X-ray</button><button aria-pressed="false">Exploded</button>
     </div>
     <button id="rig-view" title="Reset camera" aria-label="Reset camera">${icon('repeat')}<span>Reset view</span></button>
    </div>
@@ -357,6 +503,7 @@ const markup=`
     <canvas tabindex="0" role="group" aria-label="Robot arm and conveyor. Drag or use arrow keys to orbit. Press Home to reset."></canvas>
     <canvas class="rig-plate" aria-hidden="true"></canvas>
     <span class="rig-joints" aria-hidden="true"></span>
+    <span class="rig-legend" hidden></span>
     <span class="rig-hint" aria-hidden="true">↔ Drag to orbit</span>
     <span class="rig-angle" aria-hidden="true"></span>
    </div>
@@ -364,36 +511,76 @@ const markup=`
     <button id="rig-run"></button>
     <input type="range" id="rig-seek" min="0" max="100" value="0" aria-label="Position in pickup cycle">
     <span class="rig-pct"></span>
+    <select id="rig-speed" aria-label="Conveyor and arm speed" title="Conveyor and arm speed">
+     <option value="0.5">0.5×</option><option value="1" selected>1×</option>
+     <option value="1.5">1.5×</option><option value="2">2×</option>
+    </select>
+   </div>
+   <div class="rig-readout" hidden>
+    <span>Tool</span>${['X','Y','Z'].map(a=>'<span>'+a+'<b></b></span>').join('')}
    </div>
   </div>
   <div class="rig-guide">
    <div role="group" class="rig-tools" aria-label="Pickup scenario">
     <button aria-pressed="true">Normal</button><button aria-pressed="false">Missed pickup</button>
+    <button aria-pressed="false" aria-controls="rig-axes">Joints</button>
    </div>
    <div class="rig-report" role="status" aria-atomic="true"><h3></h3><p></p></div>
    <div class="rig-monitor">
     ${channels.map(([name])=>'<div><span>'+name+'</span><svg aria-hidden="true" viewBox="0 0 100 18" preserveAspectRatio="none"><path/><line y1="0" y2="18"/></svg><b></b></div>').join('')}
+   </div>
+   <div class="rig-axes" id="rig-axes" hidden>
+    ${axes.map(([name,min,max,home])=>'<label><span>'+name+'</span><input type="range" id="rig-'+name.toLowerCase()+'" aria-label="'+name+' angle" min="'+min+'" max="'+max+'" value="'+home+'"><b aria-hidden="true"></b></label>').join('')}
    </div>
    <button id="rig-reset">${icon('repeat')}<span>Start over</span></button>
   </div>
  </div>`;
 
 // A local playhead drives both the kinematics and the digital traces.
-// The only continuous rendering is during an explicitly requested run.
+// Draw only on interaction, during a run or while separating the parts.
 export function mount(lab,quiet){
   const node=s=>lab.querySelector(s);
   node('#rig-body').innerHTML=markup;
   const canvas=node('canvas'),plate=node('.rig-plate'),draw=renderer(canvas,plate);
   const run=node('#rig-run'),seek=node('#rig-seek'),pct=node('.rig-pct');
-  const angle=node('.rig-angle'),reset=node('#rig-reset span');
+  const angle=node('.rig-angle'),reset=node('#rig-reset span'),joints=node('.rig-joints');
+  const speed=node('#rig-speed'),bay=node('.rig-bay'),key=node('.rig-legend');
+  const coordinates=[...lab.querySelectorAll('.rig-readout b')];
+  const sliders=[...lab.querySelectorAll('.rig-axes input')];
   const signals=[...lab.querySelectorAll('.rig-monitor div')].map(row=>({
     value:row.querySelector('b'),line:row.querySelector('line'),path:row.querySelector('path')
   }));
-  let yaw=-26,pitch=25,miss=false,draft=false,t=0,playing=false;
+  let yaw=-26,pitch=25,miss=false,mode=0,t=0,playing=false;
+  let manual=false,rate=1,spread=0,transition;
   let drag,frame=0,last=0,prior=-1,was=-1,action='',inView=true;
   const end=()=>miss?checkpoint:100;
   const queue=()=>{if(!frame&&lab.open&&!document.hidden)frame=requestAnimationFrame(paint)};
   const pause=()=>{playing=false;last=0};
+  function advance(now){
+    // Each tick spans 78 ms at 1×. Settle elapsed time at the former
+    // rate before changing speed, including on low-refresh displays.
+    if(last)t=Math.min(end(),t+Math.max(0,now-last)*rate/78);
+    last=Math.max(last,now);
+  }
+  speed.onchange=()=>{
+    if(playing)advance(performance.now());
+    rate=Number(speed.value);
+  };
+  function resetAxes(){
+    sliders.forEach((input,i)=>{
+      input.value=axes[i][3];
+      input.oninput();
+    });
+  }
+  sliders.forEach(input=>{
+    input.oninput=()=>{
+      input.nextElementSibling.textContent=input.value+'°';
+      input.setAttribute('aria-valuetext',input.value+' degrees');
+      input.style.setProperty('--now',100*(input.valueAsNumber-input.min)/(input.max-input.min)+'%');
+      queue();
+    };
+  });
+  resetAxes();
   function jump(time){
     pause();t=limit(time,0,end());queue();
   }
@@ -418,32 +605,47 @@ export function mount(lab,quiet){
     frame=0;
     if(!lab.open||document.hidden)return;
     if(playing){
-      // Stay on the same 7.8 s timeline at any refresh rate. Hidden
-      // tabs and offscreen views explicitly pause and clear the clock.
-      if(last)t=Math.min(end(),t+Math.max(0,now-last)/78);
-      last=now;
+      advance(now);
       if(t>=end()||quiet()||!inView)pause();
       else queue();
     }
-    const state=sample(t,miss);
-    draw(state,yaw,pitch,draft);
-    if(draft){
+    if(transition){
+      const {at,from,to}=transition;
+      const u=quiet()||!inView?1:ease(now-at,0,480);
+      spread=mix(from,to,u);
+      if(u>=1)transition=null;
+      else queue();
+    }
+    const state=manual?pose(sliders.map(el=>el.valueAsNumber)):sample(t,miss);
+    draw(state,yaw,pitch,mode,spread);
+    if(mode===1){
       const a=add(state.elbow,base,-1),b=add(state.wrist,state.elbow,-1);
       const elevation=v=>Math.atan2(v[2],hypot(v[0],v[1]))/rad;
       const spin=Math.atan2(state.axis[0],state.axis[1])/rad;
       const shoulder=elevation(a),bend=shoulder-elevation(b);
       const label='Base '+Math.round(spin)+'°   Shoulder '+Math.round(shoulder)+'°   Elbow '+Math.round(bend)+'°';
-      if(node('.rig-joints').textContent!==label)node('.rig-joints').textContent=label;
+      if(joints.textContent!==label)joints.textContent=label;
     }
     const degrees=Math.round(yaw)+'° / '+Math.round(pitch)+'°';
     if(degrees!==angle.textContent)angle.textContent=degrees;
-    const i=state.stopped?6:state.stage;
+    const i=manual?7:state.stopped?6:state.stage;
     if(i!==prior){
       prior=i;
-      node('h3').textContent=notes[i][0];
+      node('.rig-report h3').textContent=notes[i][0];
       node('.rig-report p').textContent=notes[i][1];
       node('.rig-guide').classList.toggle('missed',state.stopped);
-      reset.textContent=state.stopped?'Realign and retry':'Start over';
+      reset.textContent=manual?'Reset joints':state.stopped?'Realign and retry':'Start over';
+    }
+    if(manual){
+      coordinates.forEach((label,index)=>{
+        const value=state.tool[index].toFixed(2);
+        if(label.textContent!==value)label.textContent=value;
+      });
+      return;
+    }
+    if(speed.disabled!==quiet()){
+      speed.disabled=quiet();
+      speed.title=speed.disabled?'Speed applies during continuous playback':'Conveyor and arm speed';
     }
     control();
     const tick=Math.floor(t);
@@ -468,19 +670,36 @@ export function mount(lab,quiet){
   }
   function toggle(selector,fn){
     const buttons=[...lab.querySelectorAll(selector+' .rig-tools button')];
-    function choose(flag){
-      buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(flag===!!i)));
-      fn(flag);
+    function choose(index){
+      buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)));
+      fn(index);
     }
-    buttons.forEach((b,i)=>b.onclick=()=>choose(!!i));
+    buttons.forEach((b,i)=>b.onclick=()=>choose(i));
     return choose;
   }
-  toggle('.rig-bay',mode=>{draft=mode;node('.rig-bay').classList.toggle('drawing',mode);queue()});
-  const scenario=toggle('.rig-guide',bad=>{
-    miss=bad;was=-1;prior=-1;
-    jump(0);
+  toggle('.rig-bay',index=>{
+    if(mode===index)return;
+    mode=index;
+    const to=mode===3?1:0;
+    transition=to!==spread?{from:spread,to,at:performance.now()}:null;
+    bay.classList.toggle('drawing',mode===1);
+    bay.classList.toggle('see-through',mode===2);
+    bay.classList.toggle('exploded',mode===3);
+    key.hidden=mode<2;
+    key.innerHTML=mode===2?'<b>Drive gears</b><em>Wiring</em>':'<b>Base coupling · Wrist spindle</b>';
+    queue();
+  });
+  const scenario=toggle('.rig-guide',index=>{
+    const resume=manual&&index===Number(miss);
+    manual=index===2;
+    node('.rig-axes').hidden=node('.rig-readout').hidden=!manual;
+    node('.rig-monitor').hidden=node('.rig-playback').hidden=manual;
+    if(!manual)miss=index===1;
+    was=-1;prior=-1;
+    jump(manual||resume?t:0);
   });
   run.onclick=()=>{
+    if(manual)return;
     if(playing){pause();queue();return}
     if(quiet()){
       jump(t>=end()?0:times.find(n=>n>t));
@@ -490,12 +709,14 @@ export function mount(lab,quiet){
     playing=true;last=performance.now();queue();
   };
   seek.oninput=()=>{
+    if(manual)return;
     jump(seek.valueAsNumber);
     // The unavailable part of a missed cycle cannot be scrubbed past.
     seek.value=t;
   };
   node('#rig-reset').onclick=()=>{
-    if(miss&&t===checkpoint){scenario(false);run.click()}
+    if(manual)resetAxes();
+    else if(miss&&t===checkpoint){scenario(0);run.click()}
     else jump(0);
   };
   node('#rig-view').onclick=()=>view();

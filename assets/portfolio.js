@@ -1,4 +1,3 @@
-
 // Each stage pairs a drawing with its tab label and the detail it reveals.
 // The reconciliation, word splitting and flare projects have their own demos.
 const wfProjects = {
@@ -223,8 +222,20 @@ theme.addEventListener('click', () => {
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('changing-theme')));
 });
 reflectTheme();
+// Stable lab keys double as shareable deep links. Keep the simulations out of the initial download.
+const labIndex={
+  robot:['Robot lab','arm','Move three joints or miss a pick.','robotics joints conveyor แขนกล'],
+  reconciliation:['Payment review','compare','Can a payment turn up after midnight?','reconciliation payments กระทบยอด'],
+  agents:['Agent lab','agents','Resolve conflicting payment evidence.','multi agent reasoning agentic'],
+  rag:['RAG lab','lookup','Remove the source. Can you still answer?','manuals retrieval document search'],
+  vision:['Vision lab','photo','Adjust the threshold as the light fades.','camera cctv detection กล้อง'],
+  iot:['IoT lab','gauge','Lose a connection and watch the gauge.','sensor mqtt telemetry'],
+  control:['Control lab','plc','Tune a controller to settle the ball.','pid automation beam manufacturing'],
+  pipeline:['Pipeline lab','stream','Trace a late event through two clocks.','data stream kafka event time']
+};
+
 const menu = $('#menu'), nav = $('#nav');
-const menuSymbols={experience:'bag',education:'layers',awards:'star',research:'agents',projects:'folder',field:'fork',certifications:'note'};
+const menuSymbols={studio:'layers',experience:'bag',education:'layers',awards:'star',research:'agents',projects:'folder',field:'fork',certifications:'note'};
 for(const a of $$('a',nav)){
   const icon=a.id==='demo-shortcut'?'screen':menuSymbols[a.hash.slice(1)];
   if(icon)a.insertAdjacentHTML('afterbegin',wfDraw(icon));
@@ -476,6 +487,99 @@ caseSwitch.addEventListener('click',()=>{
   const entry=projectSet[projectIndex];
   history.replaceState({...history.state,demo},'',projectHash(entry,demo));
 });
+
+// Keep related work out of the archive search index. This link only
+// exists inside the full case, alongside the existing next-project button.
+const relatedWork = {
+  "p-reconciliation": [
+    "p-request-tracking",
+    "When a live record matters"
+  ],
+  "p-sales-reports": [
+    "p-reconciliation",
+    "Working across midnight"
+  ],
+  "p-request-tracking": [
+    "p-fahmai",
+    "Answering from a source"
+  ],
+  "p-thai-words": [
+    "p-thaisarc",
+    "Reading Thai in context"
+  ],
+  "p-election-ocr": [
+    "p-thai-words",
+    "Character-level errors"
+  ],
+  "p-fahmai": [
+    "p-request-tracking",
+    "From a challenge to chat"
+  ],
+  "p-thaisarc": [
+    "p-suggestions",
+    "Classifying short texts"
+  ],
+  "p-stock-selection": [
+    "p-forecasting",
+    "Time series evaluation"
+  ],
+  "p-plc-batteries": [
+    "p-flare",
+    "Tracing a warning"
+  ],
+  "p-suggestions": [
+    "p-request-tracking",
+    "Routing requests"
+  ],
+  "p-co2-forecast": [
+    "p-flare",
+    "Gas use across a shift"
+  ],
+  "p-production-costs": [
+    "p-co2-forecast",
+    "Planning gas demand"
+  ],
+  "p-streaming": [
+    "p-sales-reports",
+    "Reporting by date"
+  ],
+  "p-forecasting": [
+    "p-stock-selection",
+    "Evaluating a weekly ranking"
+  ],
+  "p-image-classification": [
+    "p-election-ocr",
+    "Reading scanned images"
+  ],
+  "p-dosing": [
+    "p-plc-batteries",
+    "Keeping controllers running"
+  ],
+  "p-flare": [
+    "p-plc-batteries",
+    "From alerts to fault history"
+  ],
+  "p-rfid": [
+    "p-dosing",
+    "Designing for operators"
+  ]
+};
+function appendRelatedProject(entry) {
+  const relation=relatedWork[entry.id];
+  if(!relation)return;
+  const [id,reason]=relation;
+  const peer=byID.get(id);
+  if(!peer||peer===projectSet[(projectIndex+1)%projectSet.length])return;
+  const link=document.createElement('a');
+  link.className='case-related';
+  link.href='#'+id;
+  link.innerHTML=flowIcon(peer)+'<span><span class="sr-only">Related project · </span></span><svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg>';
+  const label=$('span',link);
+  const note=document.createElement('small');
+  note.textContent=reason;
+  label.append($('.tile-title',peer).textContent,note);
+  $('.info',info).append(link);
+}
 function displayProject(entry, step=0) {
   clearCopy(copyRequest?.panel?.contains(document.activeElement));
   const focused=document.activeElement;
@@ -510,6 +614,7 @@ function displayProject(entry, step=0) {
   year.textContent=$('.date',entry).textContent;
   $('#project-tag').replaceChildren(source,year);
   info.replaceChildren($('.info', entry).cloneNode(true));
+  appendRelatedProject(entry);
   const process=document.createElement('div');
   renderFlow(entry,process);
   if(process.firstElementChild)$('p',info).after(process);
@@ -680,6 +785,16 @@ dialog.addEventListener('click', event => {
   const anchor = event.target.closest('a[href^="#"]');
   if (anchor&&plainActivation(event)) {
     event.preventDefault();
+    if(anchor.matches('.case-related')){
+      // Follow links across categories without changing the underlying filter.
+      // Like paging, keep a single Back step to the original archive position.
+      const peer=byID.get(anchor.hash.slice(1));
+      if(!peer)return;
+      history.replaceState(history.state?.project?{project:peer.id,demo:false,fromSearch:'projects'}:null,'',anchor.hash);
+      if(!projectSet.includes(peer))projectSet=entries;
+      displayProject(peer,1);
+      return;
+    }
     directEntry=projectTrigger=returnView=null;
     dialog.close();
     history.replaceState(null, '', anchor.hash);
@@ -699,6 +814,8 @@ function followFragment() {
   }
   if (dialog.open) dialog.close();
   if (projectTrigger && !document.querySelector('dialog[open]')){
+    const rail=projectTrigger.closest('#chapters');
+    if(rail)rail.classList.add('visible');
     projectTrigger.focus({preventScroll:true});
     projectTrigger=null;
   }
@@ -771,10 +888,10 @@ function clearCopy(refocus=false) {
 }
 async function copyText(value, message, trigger) {
   clearCopy();
-  const project=trigger.id==='share', area=project?dialog:document.body;
+  const project=trigger.id==='share', modal=trigger.closest('dialog'), area=modal||document.body;
   const output=$(':scope > .notice',area);
   const job=copyRequest={trigger,area,output};
-  const current=()=>copyRequest===job && $('dialog[open]')===(project?dialog:null);
+  const current=()=>copyRequest===job && $('dialog[open]')===modal;
   try {
     await navigator.clipboard.writeText(value);
     if(!current())return;
@@ -790,7 +907,7 @@ async function copyText(value, message, trigger) {
     field.inputMode='none';
     field.value=value;
     label.htmlFor=field.id='copy-value';
-    label.textContent=project?'Copy this project link manually':'Copy this email address manually';
+    label.textContent=project?'Copy this project link manually':modal?'Copy this lab link manually':'Copy this email address manually';
     const dismiss=document.createElement('button');
     dismiss.type='button';
     dismiss.textContent='Dismiss';
@@ -803,11 +920,11 @@ async function copyText(value, message, trigger) {
       if(event.key.startsWith('Arrow'))event.stopPropagation();
     });
     panel.append(label,field,dismiss);
-    if(project)$('.dialog-top',area).append(panel);
+    if(modal)$(project?'.dialog-top':'.rig-head',area).append(panel);
     else $('.address').after(panel);
     field.focus({preventScroll:true});
     field.select();
-    if(!project)panel.scrollIntoView({block:'nearest',behavior:'instant'});
+    if(!modal)panel.scrollIntoView({block:'nearest',behavior:'instant'});
   }
 }
 window.addEventListener('pagehide',()=>clearCopy());
@@ -1007,11 +1124,10 @@ const agentButtons = $$('.agent-picks button'), agentNotes = $$('.agent-notes p'
     link.focus({preventScroll:true});
     target.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
   });
-  measure();
   if('ResizeObserver' in window){
     const layout=new ResizeObserver(measure);
     layout.observe(strip);layout.observe(cards[0]);
-  }else addEventListener('resize',measure);
+  }else{measure();addEventListener('resize',measure)}
   // A short preview on arrival and when a pointer or keyboard returns.
   const play=card=>{
     if(!document.hidden&&!motionOff()&&!navigator.connection?.saveData&&!$('dialog[open]'))card.classList.add('study-playing');
@@ -1162,6 +1278,7 @@ function startStudio() {
   const dock = $('.dock'), toggleMotion = $('#motion-toggle'), status = $('#scene-status');
   const choices = $$('.choices button');
   const described = {
+    ledger:'A gold bar above two payment records.',workspace:'Ticket queue and record.',
     core:'An AI accelerator with a layered substrate, eight memory modules and an etched silicon die.',
     brew:'A bottling line in motion under an inspection head with two stainless steel vessels.',
     arm:'A robotic arm picking up a gold bar on a conveyor.',
@@ -1175,6 +1292,8 @@ function startStudio() {
   const obscured=()=>document.hidden || overlays.some(box=>box.open);
   const related=$('#more-scene');
   const details={
+    ledger:['Four minutes across midnight','The order came in on 30 June. The bank credit arrived on 1 July. When a reviewer looks at just one day, both records can seem unmatched.','Payment reconciliation','p-reconciliation'],
+    workspace:['One ticket, two ways in','A colleague can ask about a ticket in chat or open it in the browser. I built both views around the same record so a reassignment shows up in either place.','Mochi and tickets','p-request-tracking'],
     core:['AI engineering','I’m testing a local language model on payment exceptions. The question is whether a reviewer can trace its explanation back to the order and bank records.','Payment reconciliation','p-reconciliation'],
     agents:['Five research agents','For my master’s project, I asked five agents to look at the same stocks. I could then compare a news signal with momentum, trading volume and risk.','Explore the five agents','research'],
     stack:['Web apps & servers','I build the screens and APIs, then work with IT to get the services talking to each other on Linux. My usual starting point is React, FastAPI and PostgreSQL.','How I work','field'],
@@ -1189,15 +1308,25 @@ function startStudio() {
     const position=sequence.indexOf(name);
     $('.stage-number').textContent=String(1+position).padStart(2,'0');
     // Use the nearest equivalent sector, including across the loop boundary.
-    const turn=sequence.length;
-    dial+=((position-dial)%turn+turn+3)%turn-3;
+    const turn=sequence.length, half=Math.floor(turn/2);
+    dial+=((position-dial)%turn+turn+half)%turn-half;
     studio.style.setProperty('--dial',String(-298-100*dial));
     $('#scene-title').textContent=title;
     $('#scene-desc').textContent=description;
-    $('.rig-entry',viewer).hidden=name!=='arm';
+    const link=$('.rig-entry',viewer);
+    const demoKey={arm:'robot',core:'rag',agents:'agents',stack:'pipeline',brew:'control',iot:'iot',vision:'vision',ledger:'reconciliation',workspace:'ticket'}[name];
+    if(demoKey==='ticket'){
+      link.href='#demo-request-tracking';
+      link.childNodes[1].nodeValue='Ask about a ticket';
+      link.firstElementChild.outerHTML=wfDraw('chat');
+    }else{
+      link.href=demoKey==='reconciliation'?'#demo-reconciliation':demoKey==='robot'?'#robot-lab':'#lab-'+demoKey;
+      link.childNodes[1].nodeValue='Try the '+(demoKey==='rag'||demoKey==='iot'?labIndex[demoKey][0]:labIndex[demoKey][0].toLowerCase());
+      link.firstElementChild.outerHTML=wfDraw(labIndex[demoKey][1]);
+    }
     related.hash=target;
     $('span',related).textContent=call;
-    $('#scene-count').textContent='3D study  /  0'+(sequence.indexOf(name)+1)+' of 07';
+    $('#scene-count').textContent='3D study  /  0'+(sequence.indexOf(name)+1)+' of '+String(sequence.length).padStart(2,'0');
   }
   const inspect=$('#lens-toggle'), panel=$('#lens-panel'), lensStatus=$('#lens-status');
   let tool,inspection=0;
@@ -1228,7 +1357,19 @@ function startStudio() {
     }
     viewer.scrollTop=0;
   }
+  const circuit=name=>name==='ledger'||name==='workspace';
+  let renderCircuit;
+  async function loadCircuit(){
+    if(!renderCircuit)renderCircuit=(await import('./cutaway.js?v=6a7ab87a9')).renderFrame;
+    return renderCircuit;
+  }
   function source(name){
+    if(circuit(name))return loadCircuit().then(paint=>{
+      const view=document.createElement('canvas');
+      view.width=960;view.height=900;
+      paint(view.getContext('2d'),name,0);
+      return view;
+    });
     if(name!=='agents')return decode(slow?posterPath(name):stills[name]);
     const globe=document.createElement('canvas');
     globe.width=960;globe.height=900;
@@ -1241,7 +1382,7 @@ function startStudio() {
     lensStatus.textContent='Opening detail view…';
     try{
       if(!tool){
-        const {createInspection}=await import('./inspection.js?v=d9576bee7');
+        const {createInspection}=await import('./inspection.js?v=4f1714b90');
         if(id!==inspection)return;
         tool=createInspection({studio,panel,source,motionOff});
       }
@@ -1311,8 +1452,18 @@ function startStudio() {
     e.preventDefault();
     leaveScene(false);
     lastSheetTrigger=trigger;
-    history.replaceState({sheet:robotLab.id},'','#robot-lab');
-    robotLab.showModal();
+    const hash=e.currentTarget.hash;
+    if(hash.startsWith('#demo-')){
+      const id='p-'+hash.slice(6);
+      history.replaceState({project:id,demo:true},'',hash);
+      lastSheetTrigger=null;
+      projectTrigger=trigger;
+      displayProject(byID.get(id));
+      return;
+    }
+    const sheet=hash==='#robot-lab'?robotLab:experiment;
+    history.replaceState({sheet:sheet.id},'',hash);
+    sheet.showModal();
   });
   // Replace the viewer entry with its destination. Back then returns directly
   // to the original button and scroll position, even from a field illustration.
@@ -1358,7 +1509,7 @@ function startStudio() {
       const graphic=$('.miniature');
       const which=['stack','agents','iot','vision'][i];
       graphic.dataset.see=which;
-      graphic.setAttribute('aria-label','Explore 3D scene, '+details[which][0]);
+      graphic.setAttribute('aria-label','Explore 3D scene, '+details[which][0]+' · '+note.dataset.path.split('|').join(' '));
       if (!slow && !motionOff() && graphic.animate) graphic.animate([{opacity:.7},{opacity:1}],{duration:240,easing:'ease-out'});
       $$('.notes details[open]').forEach(other=>{if(other!==note)other.open=false;});
     });
@@ -1376,9 +1527,10 @@ function startStudio() {
     return Math.max(1, Math.min(960, Math.round(parent.clientWidth*Math.min(devicePixelRatio||1,2))));
   }
   async function payload(name,signal) {
-    if(name==='agents'){
+    if(circuit(name)||name==='agents'){
+      if(circuit(name))await loadCircuit();
       const w=sphereWidth(studio);
-      return {procedural:true,rect:[0,0,w,Math.round(w*15/16)],frames:{length:270}};
+      return {procedural:true,rect:[0,0,w,Math.round(w*15/16)],frames:{length:circuit(name)?135:270}};
     }
     const file=name==='core'?(compact()?'portable':'die'):name==='stack'?'rack':name;
     // The AI die already has a compact export. All other rendered sequences
@@ -1412,7 +1564,7 @@ function startStudio() {
     const active=cycling && playing && !failure;
     tour.disabled=staticOnly();
     tour.setAttribute('aria-pressed',String(active));
-    tour.title=active?'Keep this scene':'Cycle through all seven scenes';
+    tour.title=active?'Keep this scene':'Cycle through all nine scenes';
     status.setAttribute('aria-live',active?'off':'polite');
     if(!active||!visible()||viewer.open||pointing){resetTime();return}
     if(tourTimer)return;
@@ -1694,7 +1846,8 @@ function startStudio() {
     desired=index;
     try {
       if(clip.procedural){
-        neural(ctx,index);
+        if(circuit(key))renderCircuit(ctx,key,index);
+        else neural(ctx,index);
       }else{
         const image = await picture(index);
         if (token!==frameToken || !clip) return;
@@ -1726,7 +1879,7 @@ function startStudio() {
     if (!lastTime) lastTime=now;
     if (now-lastTime>=period && desired===frameIndex) {
       if (frameIndex===0) direction=1;
-      if (key!=='brew' && key!=='agents' && frameIndex===clip.frames.length-1) direction=-1;
+      if (key!=='brew' && key!=='agents' && !circuit(key) && frameIndex===clip.frames.length-1) direction=-1;
       lastTime = now - ((now-lastTime)%period);
       draw((frameIndex+direction)%clip.frames.length);
     }
@@ -1740,7 +1893,7 @@ function startStudio() {
   // A selected poster appears straight away. Let rapid taps settle before
   // requesting a frame sequence and skip it entirely on paused or hidden views.
   let prepareTimer=0, pending=null;
-  const needsClip=()=>visible() && !failure && (key==='agents'||(intent&&playing&&!staticOnly()));
+  const needsClip=()=>visible() && !failure && (key==='agents'||circuit(key)||(intent&&playing&&!staticOnly()));
   function cancelPrepare(){
     clearTimeout(prepareTimer);
     prepareTimer=0;
@@ -1751,7 +1904,7 @@ function startStudio() {
   function requestClip(){
     if(!needsClip()){cancelPrepare();return}
     if(clip||pending||prepareTimer)return;
-    if(key==='agents')prepare();
+    if(key==='agents'||circuit(key))prepare();
     else prepareTimer=setTimeout(()=>{prepareTimer=0;prepare()},380);
   }
   async function prepare() {
@@ -1761,7 +1914,7 @@ function startStudio() {
     studio.classList.add('waiting');
     try {
       const [data,background]=await Promise.all([
-        payload(key,request.signal), ['arm','core','agents'].includes(key)?null:getPoster()
+        payload(key,request.signal), ['arm','core','agents','ledger','workspace'].includes(key)?null:getPoster()
       ]);
       if(request!==pending||own!==serial||!needsClip())return;
       poster=null;
@@ -2102,7 +2255,7 @@ function credentialName(a){return ($('b',a)?.textContent||$(':scope > span:nth-c
 
 // Education and evidence are temporary views. Back closes the top view without losing the page position.
 const finder=$('#finder');
-const studySheet=$('#studies'), evidence=$('#evidence'), robotLab=$('#robot-lab');
+const studySheet=$('#studies'), evidence=$('#evidence'), robotLab=$('#robot-lab'), experiment=$('#experiment');
 let lastSheetTrigger=null;
 function openSheet(sheet, trigger){
   if(sheet.open)return;
@@ -2122,7 +2275,7 @@ function closeSheet(sheet){
   sheet.close();
   if(history.state?.sheet===sheet.id)history.back();
 }
-for(const sheet of [studySheet,evidence,finder,robotLab]){
+for(const sheet of [studySheet,evidence,finder,robotLab,experiment]){
   $('[data-dismiss]',sheet).addEventListener('click',()=>closeSheet(sheet));
   sheet.addEventListener('cancel',e=>{e.preventDefault();closeSheet(sheet)});
   sheet.addEventListener('click',e=>{
@@ -2132,7 +2285,7 @@ for(const sheet of [studySheet,evidence,finder,robotLab]){
   });
 }
 addEventListener('popstate',e=>{
-  for(const sheet of [studySheet,evidence,finder,robotLab]){
+  for(const sheet of [studySheet,evidence,finder,robotLab,experiment]){
     if(sheet.open&&e.state?.sheet!==sheet.id)sheet.close();
     if(!sheet.open&&e.state?.sheet===sheet.id){
       lastSheetTrigger=document.activeElement;
@@ -2550,12 +2703,13 @@ studySheet.addEventListener('click',e=>{
     };
     for(const a of $$('#chapter-list a')){
       const id=a.hash.slice(1);
+      if(id==='studio')continue;
       add('Sections',a.textContent,'',menuSymbols[id]|| (id==='top'?'rank':'chat'),$(a.hash),aliases[id]);
       if(id==='top')add('Sections','Demos','','screen',$('#selected'),'interactive examples เดโม');
     }
     for(const a of $$('.study-preview')){
       const entry=byID.get('p-'+a.closest('.study').dataset.example);
-      const [name,subject]=a.getAttribute('aria-label').split(' · ');
+      const name=a.dataset.demoName,subject=a.getAttribute('aria-label').split(' · ')[1];
       add('Interactive demos',name,subject,wfProjects[entry.id][0],entry,'demo interactive เดโม '+projectAliases[entry.id]);
     }
     entries.forEach((entry,i)=>add('Projects',$('.tile-title',entry).textContent,entry.dataset.meta,wfProjects[entry.id][0],entry,'',projectIndexTerms[i]));
@@ -2564,6 +2718,17 @@ studySheet.addEventListener('click',e=>{
       const title=$('summary',note).textContent.trim();
       add('Work topics',title,note.dataset.path.split('|').join(' → '),topicIcons[note.dataset.short],note,
         note.dataset.short==='CCTV'?'กล้อง วงจรปิด กล้องวงจรปิด':'');
+    }
+    for(const key of ['map','labs','paths','engineer']){
+      const switcher=$('#mode-'+key);
+      add('Studio',key==='labs'?'Labs':switcher.textContent.trim(),'Engineering studio',key==='engineer'?'scan':'layers',switcher,
+        {map:'skills map technologies architecture',labs:'playground laboratory ทดลอง',paths:'tour guides',engineer:'toggle drafting grid'}[key]);
+    }
+    for(const route of $$('#studio [data-route]')){
+      add('Studio',route.textContent.trim(),'Guided path','fork',route,route.dataset.terms);
+    }
+    for(const [key,[title,icon,summary,terms]] of Object.entries(labIndex)){
+      if(key!=='robot'&&key!=='reconciliation')add('Simulations',title,summary,icon,$('#labs-list [data-lab="'+key+'"]'),terms);
     }
     add('Simulations','Robot lab','Pick and place · conveyor','arm',$('.hero .rig-entry'),'robotics blueprint gripper simulation แขนกล หุ่นยนต์');
     for(const button of $$('.choices button')){
@@ -2593,7 +2758,10 @@ studySheet.addEventListener('click',e=>{
     if(box.top<area.top||box.bottom>area.bottom)button.scrollIntoView({block:'nearest',behavior:'instant'});
   }
   function render(){
-    const q=input.value.trim(), terms=searchTokens(q);
+    const raw=input.value.trim().replace(/^(?:please )?(?:show(?: me)?|open|explore|view|try|go to|find|jump to|launch|run) (?:the )?/i,'');
+    const shortcuts={'all projects':'Projects','leadership':'Technical Leadership','skills map':'Systems'};
+    const typed=raw.toLowerCase();
+    const q=Object.hasOwn(shortcuts,typed)?shortcuts[typed]:raw||input.value.trim(), terms=searchTokens(q);
     const selected=q?catalogue.filter(item=>terms.length&&terms.every(t=>
       containsTerm(item.index,t)||(t.length>=2&&item.index.names.some(word=>word.startsWith(t)))
     )):catalogue.filter(item=>item.kind==='Sections'||item.kind==='Interactive demos');
@@ -2648,7 +2816,13 @@ studySheet.addEventListener('click',e=>{
     const origin=lastSheetTrigger;
     finder.close();
     const {target,kind}=item;
-    if(kind==='Sections'){
+    if(kind==='Studio'){
+      lastSheetTrigger=returnView=null;
+      history.replaceState(null,'','#studio');
+      target.click();
+      target.focus({preventScroll:true});
+      bringIntoView($('#studio'));
+    }else if(kind==='Sections'){
       lastSheetTrigger=returnView=null;
       if(target.id==='projects'&&(category!=='All'||search.value))showEveryProject();
       history.replaceState(null,'','#'+target.id);
@@ -3619,7 +3793,7 @@ const openDetail=startStudio();
     try{
       if(!start){
         loading=true;
-        const {mount}=await import('./robot.js?v=060c3dbf7');
+        const {mount}=await import('./robot.js?v=7baa46ac7');
         if(!robotLab.open)return;
         start=mount(robotLab,motionOff);
       }
@@ -3652,4 +3826,259 @@ const openDetail=startStudio();
   }
   addEventListener('hashchange',fromLink);
   fromLink();
+})();
+
+// Research examples are local, with no model calls or market feed.
+;(() => {
+  const context = document.querySelector('#sarc-context');
+  const options = context.querySelectorAll('button');
+  const line = context.querySelector('[role=status]');
+  const original = line.textContent;
+  options.forEach((button, i) => button.addEventListener('click', () => {
+    context.classList.toggle('late', i === 1);
+    options.forEach(b => b.setAttribute('aria-pressed', b === button));
+    line.textContent = i ? 'The train is 47 minutes late. The same words now sound like a complaint.' : original;
+  }));
+  for (const details of document.querySelectorAll('#research [data-paper]')) {
+    let loading = false;
+    async function expand() {
+      if (!details.open || loading) return;
+      loading = true;
+      const stage = details.querySelector('.paper-stage');
+      stage.setAttribute('aria-busy','true');
+      stage.textContent = 'Loading chart…';
+      try {
+        const charts = await import('./academic.js?v=672fe97dc');
+        charts.mount(details);
+        details.removeEventListener('toggle', expand);
+      } catch {
+        stage.textContent = 'Chart unavailable. See the data link below or reopen to retry.';
+        loading = false;
+      } finally {
+        stage.removeAttribute('aria-busy');
+      }
+    }
+    details.addEventListener('toggle', expand);
+    if (details.open) expand();
+  }
+})();
+
+// Lab URLs share the same history and focus rules as the document galleries.
+;(()=>{
+  const slot=$('#lab-stage');
+  for(const modal of [robotLab,experiment]){
+    $('.lab-share',modal).addEventListener('click',e=>{
+      const url=new URL(location.hash,$('link[rel=canonical]').href);
+      copyText(url.href,'Lab link copied',e.currentTarget);
+    });
+    modal.addEventListener('close',()=>{
+      if(copyRequest?.area===modal)clearCopy();
+    });
+  }
+  const getLab=()=>location.hash.slice(5);
+  const valid=()=>location.hash.startsWith('#lab-')&&Object.hasOwn(labIndex,getLab())&&!['robot','reconciliation'].includes(getLab());
+  function launch(key,origin){
+    if(!Object.hasOwn(labIndex,key))return;
+    if(key==='reconciliation'){
+      visitProject(byID.get('p-reconciliation'),origin);
+      return;
+    }
+    openSheet(key==='robot'?robotLab:experiment,origin);
+    history.replaceState(history.state,'',key==='robot'?'#robot-lab':'#lab-'+key);
+  }
+  document.addEventListener('click',e=>{
+    const button=e.target.closest('[data-lab]');
+    if(!button||e.defaultPrevented||!plainActivation(e))return;
+    e.preventDefault();
+    launch(button.dataset.lab,button);
+  });
+  let dispose,generation=0;
+  async function activate(){
+    const token=++generation;
+    dispose?.();
+    dispose=null;
+    slot.replaceChildren();
+    if(!experiment.open||!valid())return;
+    const key=getLab();
+    $('#lab-heading').textContent=labIndex[key][0];
+    experiment.scrollTop=0;
+    slot.innerHTML='<p role="status">Opening simulation…</p>';
+    try{
+      const module=await (key==='control'?import('./control.js?v=a3e440e23'):
+        key==='agents'||key==='rag'?import('./intelligence.js?v=13ed4e4ea'):import('./signals.js?v=d5037651f'));
+      if(token!==generation||!experiment.open)return;
+      slot.replaceChildren();
+      dispose=module.mount(slot,key,motionOff);
+    }catch(err){
+      if(token!==generation||!experiment.open)return;
+      console.error('Lab failed to open',err);
+      slot.innerHTML='<p role="alert">This lab couldn’t load. Check your connection. <button>Try again</button></p>';
+      $('button',slot).onclick=activate;
+    }
+  }
+  new MutationObserver(activate).observe(experiment,{attributeFilter:['open']});
+  function route(){
+    if(!valid()||$('dialog[open]'))return;
+    const key=getLab();
+    if(history.state?.sheet===experiment.id){
+      lastSheetTrigger=$('#mode-labs');
+      experiment.showModal();
+    }else{
+      history.replaceState(null,'','#studio');
+      launch(key,$('#mode-labs'));
+    }
+  }
+  addEventListener('hashchange',route);
+  route();
+})();
+
+// The skills map always works from the keyboard. Load its renderer only near the viewport.
+;(()=>{
+  const area=$('#studio'), tabs=$$('.work-tabs button'), canvas=$('#work-art'), engineer=$('#mode-engineer');
+  const layers=[
+    ['Finance','compare','Payment review','Which transfer belongs to this order?','When I worked through bank files with branch staff, the tricky cases were often just a few minutes apart. Try moving the cutoff past midnight.','Matching rules · Exception handling','reconciliation','reconciliation'],
+    ['Apps','window','Ticket workspace','Ask once, then keep the thread.','I connected Mochi to our ticket API so colleagues could check a request in chat. The ticket stays the source of truth.','Web apps · APIs · Chat','request-tracking','ticket'],
+    ['AI','agents','Inference','When should a model stay quiet?','An engineer looking up an I/O point needs a passage they can check. Try taking the relevant page out of the search index.','OCR · Retrieval · LLMs','fahmai','rag'],
+    ['Data','stream','Event processing','Which minute gets the count?','A message can arrive after the time window it belongs to. Switch clocks in the example and watch the same events land in different buckets.','Kafka · ksqlDB · Pinot','streaming','pipeline'],
+    ['IoT','gauge','Telemetry','A flat line can mean two things.','The tank level might be steady, or the last reading might be stale. Pause the link and change the sensor value to see the difference.','MQTT · Node-RED · Grafana','flare','iot'],
+    ['Industrial','plc','Feedback control','How fast should a controller react?','At KMITL I used a camera to track a ball on a beam. Try changing the PID gains and see how quickly the ball settles.','Control loops · PLC · SCADA','dosing','control'],
+    ['Infra','layers','Service stack','What crosses the service boundary?','At the brewery I ran a suggestion workflow on Ubuntu Server. The model suggested a category and the workflow routed each submission.','Linux · Docker · n8n','suggestions','agents']
+  ];
+  const $btn=(key,label)=>'<button type="button" data-lab="'+key+'" aria-haspopup="dialog" '+(key==='reconciliation'?'data-open-demo':'')+'>'+label+'</button>';
+  const arrow='<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg>';
+  const project=(id,text)=>'<a data-case-link href="#p-'+id+'" aria-haspopup="dialog">'+text+arrow+'</a>';
+  $('#labs-list').innerHTML=Object.entries(labIndex).map(([key,[title,icon,line]],i)=>
+    $btn(key,wfDraw(icon)+'<span><strong>'+title+'</strong>'+line+'</span>'+arrow)).join('');
+  const list=$('#layer-list');
+  list.innerHTML=layers.map(([title,icon],i)=>'<button type="button" data-layer="'+i+'">'+wfDraw(icon)+title+'</button>').join('');
+  const buttons=$$('button',list),box=$('#work-notes');
+  let active=0,drawing,loading=false;
+  const animateIn=el=>{
+    if(!motionOff()&&el.offsetWidth)el.animate?.([{opacity:.52,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.16,.71,.28,1)'});
+  };
+  function select(i,motion=true){
+    active=i;
+    const [,,name,title,body,tools,link,lab]=layers[i];
+    $('#plane-title').textContent=name;
+    $('#drawing-id').textContent='0'+(i+1);
+    buttons.forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
+    box.innerHTML='<h3>'+title+'</h3><p>'+body+'</p><small>'+tools+'</small><div>'+
+      (lab==='ticket'?'<button data-ticket aria-haspopup="dialog">'+wfDraw('chat')+'Ask Mochi</button>':
+      $btn(lab,wfDraw('fork')+(lab==='reconciliation'?'Try the cutoff':'Open '+labIndex[lab][0])))+project(link,'Case study')+'</div>';
+    if(motion)animateIn(box);
+    drawing?.show(i);
+  }
+  buttons.forEach((b,i)=>b.onclick=()=>select(i));
+  select(0,false);
+  const draft=$('#draft'), split=$('#unstack');
+  async function loadModel(){
+    if(loading||drawing)return;
+    loading=true;
+    try{
+      const {mount}=await import('./cutaway.js?v=6a7ab87a9');
+      drawing=mount(canvas,motionOff,active);
+    }catch(err){
+      console.warn('Preview unavailable',err);
+      draft.hidden=true;
+      $('#work-map').classList.add('without-model');
+    }finally{loading=false}
+  }
+  if('IntersectionObserver' in window){
+    const observe=new IntersectionObserver(items=>{
+      if(items.some(item=>item.isIntersecting)){observe.disconnect();loadModel()}
+    },{rootMargin:'300px 0px'});
+    observe.observe(draft);
+  }else loadModel();
+  split.onclick=()=>{if(drawing)split.setAttribute('aria-pressed',drawing.separate())};
+  $('#turn').onclick=()=>drawing?.turn();
+  function view(button){
+    for(const b of tabs){
+      const on=b===button;
+      b.setAttribute('aria-pressed',on);
+      const pane=document.getElementById(b.getAttribute('aria-controls'));
+      pane.hidden=!on;
+      if(on)animateIn(pane);
+    }
+  }
+  tabs.forEach(b=>b.onclick=()=>view(b));
+  // Keep links shareable without adding a browser history entry per switch.
+  $('.work-tabs').addEventListener('click',e=>{
+    const tab=e.target.closest('button');
+    if(!tab||!e.isTrusted||$('dialog[open]'))return;
+    const section=tab.id==='mode-map'?'studio':tab.id.slice(5);
+    history.replaceState(null,'','#'+section);
+  });
+  const paths=$$('#path-list button');
+  let guide;
+  async function route(button){
+    if($('#work-paths').hidden)view($('#mode-paths'));
+    paths.forEach(b=>b.setAttribute('aria-pressed',b===button));
+    const target=$('#work-steps');
+    try{
+      if(!guide){
+        target.textContent='Opening path…';
+        guide=await import('./guide.js?v=fcefb507e');
+      }
+      if(button.getAttribute('aria-pressed')!=='true')return;
+      guide.present(target,button.dataset.route,{$btn,project,arrow});
+      animateIn(target);
+    }catch{
+      target.textContent='The path couldn’t load. Select it again to retry.';
+    }
+  }
+  paths.forEach(b=>b.onclick=()=>route(b));
+  $('#mode-paths').onclick=()=>route(paths.find(b=>b.getAttribute('aria-pressed')==='true')||paths[0]);
+  area.addEventListener('click',e=>{
+    const ticket=e.target.closest('[data-ticket]');
+    if(ticket){
+      ticket.setAttribute('data-open-demo','');
+      visitProject(byID.get('p-request-tracking'),ticket);
+      return;
+    }
+    const link=e.target.closest('[data-case-link]');
+    if(!link||!plainActivation(e))return;
+    e.preventDefault();
+    visitProject(byID.get(link.hash.slice(1)),link);
+  });
+  function blueprint(on){
+    root.classList.toggle('drafting',on);
+    engineer.setAttribute('aria-pressed',on);
+    drawing?.refresh();
+  }
+  try{blueprint(localStorage.getItem('mart-drafting')==='1')}catch{}
+  engineer.onclick=()=>{
+    blueprint(!root.classList.contains('drafting'));
+    try{localStorage.setItem('mart-drafting',root.classList.contains('drafting')?'1':'0')}catch{}
+  };
+  let hits=[];
+  document.addEventListener('click',e=>{
+    if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+    if(!e.target.closest('.brand')){
+      if(!hits.length||!e.target.closest('#splash'))return;
+      const b=$('.brand').getBoundingClientRect();
+      if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)return;
+    }
+    const now=performance.now();
+    hits=hits.filter(x=>now-x<1900);
+    hits.push(now);
+    if(hits.length===3){
+      hits=[];
+      e.preventDefault();
+      e.stopPropagation();
+      engineer.click();
+      const notice=$('body > .notice');
+      const status=root.classList.contains('drafting')?'Engineer mode on':'Engineer mode off';
+      notice.textContent=status;
+      setTimeout(()=>{if(notice.textContent===status)notice.textContent=''},2100);
+    }
+  },true);
+  function restore(){
+    const id=location.hash;
+    if((id==='#labs'||id==='#paths')&&$('#work-'+id.slice(1)).hidden){
+      $('#mode-'+id.slice(1)).click();
+      bringIntoView(area);
+    }
+  }
+  addEventListener('hashchange',restore);
+  restore();
 })();

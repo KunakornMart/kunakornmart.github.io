@@ -1,6 +1,16 @@
 // Points on the full, stationary illustration. The animation can have a
 // different pose, so the coordinates never depend on its last decoded frame.
 const stops={
+  ledger:[
+    ['Order',.32,.45,'The order is dated 30 June. A report for that day alone cannot tell you whether the bank credited the transfer.'],
+    ['Credit',.55,.36,'00:02 is only four minutes later. Compare the full timestamps before deciding that two records are unrelated.'],
+    ['Amount',.56,.51,'Equal amounts can occur on several orders. I’d look for a unique reference and check for a second credit.']
+  ],
+  workspace:[
+    ['Queue',.31,.48,'A request needs an owner. The queue shows colleagues who can pick it up.'],
+    ['Status',.56,.40,'The browser and chat assistant both read ticket status from the same service.'],
+    ['Ticket',.70,.44,'A short ticket number lets a colleague ask a precise question in chat. The service still needs to check who can see the record.']
+  ],
   arm:[
     ['Gripper',.36,.32,'What confirms the pickup? A command to close the gripper only tells you what the controller asked for.'],
     ['Conveyor',.27,.55,'The belt can keep moving while a pickup fails. Compare the count at each end of the line.'],

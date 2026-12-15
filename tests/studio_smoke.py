@@ -1,0 +1,152 @@
+"""Smoke test the static site with Python Playwright and Chromium.
+
+Install Playwright and its Chromium build, then run python tests/studio_smoke.py.
+Set CHROMIUM to use an already installed browser. The site is served on loopback.
+"""
+from contextlib import contextmanager
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import os
+from pathlib import Path
+from threading import Thread
+from playwright.sync_api import sync_playwright, expect
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class Handler(SimpleHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+
+@contextmanager
+def local_site():
+    with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(ROOT))) as server:
+        worker = Thread(target=server.serve_forever, daemon=True)
+        worker.start()
+        try:
+            yield f'http://127.0.0.1:{server.server_port}/'
+        finally:
+            server.shutdown()
+            worker.join()
+
+
+def check(browser, base, width, height):
+    errors = []
+    phone = width < 500
+    page = browser.new_page(viewport=dict(width=width, height=height),
+                            is_mobile=phone, has_touch=phone,
+                            reduced_motion='reduce' if width == 320 else 'no-preference')
+    page.set_default_timeout(5500)
+    page.on('pageerror', lambda exc: errors.append(str(exc)))
+    page.on('response', lambda r: errors.append((r.url, r.status)) if r.status >= 400 else None)
+    page.add_init_script("sessionStorage.setItem('mart-welcome','1')")
+    q = page.locator
+
+    def press(selector):
+        el = q(selector)
+        el.tap() if phone else el.click()
+
+    def fits():
+        assert page.evaluate("""() => [document.documentElement,...document.querySelectorAll(
+        '#studio, #nav, .dock, .choices, dialog[open], dialog[open] #lab-stage'
+        )].every(node => node.scrollWidth <= node.clientWidth+2)"""), (width, page.url)
+
+    def close():
+        page.keyboard.press('Escape')
+        expect(q('dialog[open]')).to_have_count(0)
+        page.wait_for_function('!history.state?.sheet && !history.state?.project')
+
+    page.goto(base)
+    fits()
+    assert not page.evaluate(r"""() => performance.getEntriesByType('resource').some(r =>
+        /\/(robot|signals|control|intelligence|academic|cutaway|guide)\.js/.test(r.name))""")
+    expect(q('#archive .entry:not([hidden])')).to_have_count(18)
+    q('#studio').evaluate("el=>el.scrollIntoView({behavior:'instant'})")
+    page.wait_for_function("document.querySelector('#work-art').width!==300")
+    for i in range(7):
+        press(f'[data-layer="{i}"]')
+        expect(q(f'[data-layer="{i}"]')).to_have_attribute("aria-pressed", "true")
+        assert q('#work-notes a').evaluate('a => document.querySelector(a.hash)?.matches(".entry")')
+        fits()
+    press('#unstack')
+    expect(q('#unstack')).to_have_attribute('aria-pressed', 'true')
+    press('#turn')
+    press('#mode-engineer')
+    expect(q('html.drafting')).to_have_count(1)
+    press('#mode-engineer')
+    press('#mode-paths')
+    for route in ('ai','fde','data','plant','lead'):
+        press(f'[data-route="{route}"]')
+        expect(q('#work-steps li')).to_have_count(3)
+        fits()
+    press('#work-steps li:nth-child(2) a')
+    expect(q('#project')).to_be_visible()
+    close()
+    print(width, 'layers, routes, gallery and mode passed', flush=True)
+    press('#mode-labs')
+    cases = dict(robot='#rig-run', reconciliation='#project.demo-view', agents='.il-board',
+                 rag='.il-search', control='.pid-bench', iot='.sg-shell[data-signal=iot]',
+                 vision='.sg-shell[data-signal=vision]', pipeline='.sg-shell[data-signal=pipeline]')
+    for name, marker in cases.items():
+        button = f'#labs-list [data-lab="{name}"]'
+        press(button)
+        expect(q(marker)).to_be_visible()
+        if name in ('rag','robot'):
+            press('dialog[open] .lab-share')
+            expect(q('dialog[open] .copy-panel input, dialog[open] .notice:not(:empty)')).to_be_visible()
+            if q('#copy-value').count():
+                assert q('#copy-value').input_value().endswith(page.url.split('/')[-1])
+                page.keyboard.press('Escape')
+                expect(q(marker)).to_be_visible()
+        fits()
+        close()
+        expect(q(button)).to_be_focused()
+        expect(q('#lab-stage')).to_be_empty()
+    page.go_forward()
+    expect(q(cases['pipeline'])).to_be_visible()
+    page.go_back()
+    expect(q('#experiment')).not_to_be_visible()
+    print(width, 'eight labs, keyboard close and history passed', flush=True)
+
+    if width != 320:
+        for name in ('ledger','workspace','agents','brew','vision','iot','stack','core','arm'):
+            q('#enlarge').evaluate('b=>b.click()')
+            q(f'.choices [data-scene="{name}"]').evaluate('b=>b.click()')
+            expect(q('#viewer')).to_be_visible()
+            link = q('#viewer .rig-entry')
+            assert link.get_attribute('href').startswith(('#lab-', '#demo-', '#robot-lab'))
+            link.evaluate('a=>a.click()')
+            key = dict(ledger='#project.demo-view',workspace='#project.demo-view',arm='#rig-run',
+                       core='.il-search',brew='.pid-bench',agents='.il-board').get(name,'.sg-shell')
+            expect(q(key)).to_be_visible()
+            close()
+        print(width, 'nine scene links passed', flush=True)
+    for query, target in [('show AI projects','[data-route=ai][aria-pressed=true]'),
+                          ('open the robot lab','#rig-run'), ('try RAG lab','.il-search'),
+                          ('explore research','#research h2:focus')]:
+        page.keyboard.press('Control+k')
+        q('#find-input').fill(query)
+        page.keyboard.press('Enter')
+        expect(q(target)).to_have_count(1)
+        if q('dialog[open]').count():
+            close()
+    for key in ('rag','iot','control'):
+        page.goto(base+'#lab-'+key)
+        expect(q(cases[key])).to_be_visible()
+        page.reload()
+        expect(q(cases[key])).to_be_visible()
+        close()
+    assert not errors, errors
+    page.close()
+    print(width, 'commands and direct URLs passed', flush=True)
+
+
+if __name__ == '__main__':
+    with local_site() as base, sync_playwright() as p:
+        browser = p.chromium.launch(executable_path=os.getenv('CHROMIUM'))
+        try:
+            for viewport in [(390,844),(320,568),(1280,810)]:
+                check(browser, base, *viewport)
+        finally:
+            browser.close()
