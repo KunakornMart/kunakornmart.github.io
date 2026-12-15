@@ -352,8 +352,10 @@ filterProjects();
 
 // Each project has its own fragment URL. A direct visit can also open the dialog.
 let projectSet=[], projectIndex=0, directEntry;
+let copyRequest;
 const pageButtons=$$('#project-nav button');
 function displayProject(entry, step=0) {
+  clearCopy(copyRequest?.panel?.contains(document.activeElement));
   const focused=document.activeElement;
   const replacingFocus=info.contains(focused)||$('#project-art').contains(focused);
   // A shortcut outside the gallery browses all projects without losing the reader's filter.
@@ -510,7 +512,12 @@ function swipeAcross(element, onChange, enabled=()=>true){
 }
 swipeAcross($('#project-art'),pageProject);
 $('#close').addEventListener('click', closeProject);
-dialog.addEventListener('cancel', event => { event.preventDefault(); closeProject(); });
+dialog.addEventListener('cancel', event => {
+  event.preventDefault();
+  if(copyRequest?.panel)clearCopy(true);
+  else closeProject();
+});
+dialog.addEventListener('close',()=>{if(!dialog.open && copyRequest?.area===dialog)clearCopy()});
 dialog.addEventListener('click', event => {
   if (event.target === dialog) {
     const rect = dialog.getBoundingClientRect();
@@ -558,45 +565,103 @@ info.addEventListener('click', event => {
     return;
   }
   const button = event.target.closest('[data-demo="words"] button');
-  if (!button) return;
-  const box = button.closest('[data-demo]');
-  const active = button.getAttribute('aria-pressed') !== 'true';
+  if (button) showBoundaries(button.closest('[data-demo]'), button.getAttribute('aria-pressed') !== 'true');
+});
+info.addEventListener('input', event => {
+  if (event.target.matches('.word-control input')) showBoundaries(event.target.closest('[data-demo]'), true);
+});
+// Three hand-set segmentations of the same phrase. Never slice Thai combining marks.
+function showBoundaries(box, active) {
+  const slider = $('input', box), button = $('button', box);
+  const [level, words, note] = [
+    ['Low', ['ตรวจ','สอบ','ยอด','ชำระ','เงิน'], 'The first two pieces together mean “check”.'],
+    ['Medium', ['ตรวจสอบ','ยอด','ชำระ','เงิน'], '“Check” stays together. The words for “pay” and “money” stay separate.'],
+    ['High', ['ตรวจสอบ','ยอด','ชำระเงิน'], 'The last two words now form one unit meaning “make a payment”.']
+  ][slider.valueAsNumber];
   button.setAttribute('aria-pressed', String(active));
-  const words = ['ตรวจสอบ','ยอด','ชำระ','เงิน'];
+  button.textContent = active ? 'Hide word boundaries' : 'Show word boundaries';
+  const count = words.length + ' tokens';
+  slider.setAttribute('aria-valuetext', active ? level + ', ' + count : level);
+  $('.word-control strong', box).textContent = level;
+  $('.word-note', box).textContent = active ? count + ' · ' + note :
+    'Move the slider to see how the same phrase can split in different places.';
   const phrase = $('.words', box);
+  if (!active) {
+    phrase.textContent = words.join('');
+    return;
+  }
   phrase.replaceChildren();
   words.forEach((word, index) => {
-    if (active && index) {
+    if (index) {
       const marker = document.createElement('span');
+      marker.setAttribute('aria-hidden', 'true');
       marker.textContent = '|';
       phrase.append(marker);
     }
-    if(active){
-      const token=document.createElement('b');
-      token.textContent=word;
-      token.style.setProperty('--i',index);
-      phrase.append(token);
-    }else phrase.append(word);
+    const token = document.createElement('b');
+    token.textContent = word;
+    token.style.setProperty('--i', index);
+    phrase.append(token);
   });
-  button.textContent = active ? 'Hide word boundaries' : 'Show word boundaries';
-});
-const notices = new Map();
-async function copyText(value, message, area) {
-  const output = $(':scope > .notice', area);
-  clearTimeout(notices.get(output));
+}
+// A denied clipboard request leaves a selectable value beside the original control.
+// Cancel both the visible prompt and any pending response on a project change.
+function clearCopy(refocus=false) {
+  const job=copyRequest;
+  if(!job)return;
+  copyRequest=null;
+  clearTimeout(job.timer);
+  job.panel?.remove();
+  job.output.textContent='';
+  if(refocus)job.trigger.focus({preventScroll:true});
+}
+async function copyText(value, message, trigger) {
+  clearCopy();
+  const project=trigger.id==='share', area=project?dialog:document.body;
+  const output=$(':scope > .notice',area);
+  const job=copyRequest={trigger,area,output};
+  const current=()=>copyRequest===job && $('dialog[open]')===(project?dialog:null);
   try {
     await navigator.clipboard.writeText(value);
-    output.textContent = message;
+    if(!current())return;
+    output.textContent=message;
+    job.timer=setTimeout(()=>{if(copyRequest===job)clearCopy()},3800);
   } catch {
-    output.textContent = 'Copy manually · ' + value;
+    if(!current())return;
+    const panel=job.panel=document.createElement('div');
+    panel.className='copy-panel';
+    const label=document.createElement('label'), field=document.createElement('input');
+    field.type='text';
+    field.readOnly=true;
+    field.inputMode='none';
+    field.value=value;
+    label.htmlFor=field.id='copy-value';
+    label.textContent=project?'Copy this project link manually':'Copy this email address manually';
+    const dismiss=document.createElement('button');
+    dismiss.type='button';
+    dismiss.textContent='Dismiss';
+    dismiss.addEventListener('click',()=>clearCopy(true));
+    panel.addEventListener('keydown',event=>{
+      if(event.key==='Escape'){
+        event.preventDefault();
+        clearCopy(true);
+      }
+      if(event.key.startsWith('Arrow'))event.stopPropagation();
+    });
+    panel.append(label,field,dismiss);
+    if(project)$('.dialog-top',area).append(panel);
+    else $('.address').after(panel);
+    field.focus({preventScroll:true});
+    field.select();
+    if(!project)panel.scrollIntoView({block:'nearest',behavior:'instant'});
   }
-  notices.set(output, setTimeout(() => { output.textContent = ''; }, 3800));
 }
-$('#share').addEventListener('click', () => {
+window.addEventListener('pagehide',()=>clearCopy());
+$('#share').addEventListener('click', event => {
   const link = new URL(location.hash, $('link[rel=canonical]').href);
-  copyText(link.href, 'Project link copied', dialog);
+  copyText(link.href, 'Project link copied', event.currentTarget);
 });
-$('#copy-email').addEventListener('click', () => copyText($('.address a').textContent, 'Email copied', document.body));
+$('#copy-email').addEventListener('click',event=>copyText($('.address a').textContent,'Email copied',event.currentTarget));
 // Five glass satellites orbit a rotating, projected point cloud.
 // The same draw function runs in the main stage and the small field note.
 function agentSphere(){
@@ -804,7 +869,7 @@ function startStudio() {
     agents:['Five research agents','For my master’s project, I asked five agents to look at the same stocks. I could then compare a news signal with momentum, trading volume and risk.','Explore the five agents','research'],
     stack:['Web apps & servers','I build the screens and APIs, then work with IT to get the services talking to each other on Linux. My usual starting point is React, FastAPI and PostgreSQL.','How I work','field'],
     brew:['On the bottling line','At Boon Rawd Brewery Group I looked after electrical controls. A warning from a single controller was useful only if the maintenance team could find the right one.','PLC battery monitoring','p-plc-batteries'],
-    arm:['From controls to software','The arm and gold bar are a little nod to my two jobs. I used to program control logic on the plant floor. These days I spend more time tracing a payment through two reports.','See my experience','experience'],
+    arm:['From the line to the ledger','I used to trace signals from a sensor to a controller. These days I trace payments from a branch record to a bank file. In both jobs, the interesting part is where the two sides disagree.','See my experience','experience'],
     iot:['Industrial IoT','On the flare gas project, I connected a field sensor to a dashboard. Operators could look back at readings across a shift before checking an alert.','Follow a sensor reading','p-flare'],
     vision:['CCTV pilot · Planning','I’m planning a computer vision pilot. The first tests will compare camera angles and lighting, then look at the events we miss and the alerts a reviewer can dismiss.','Read the pilot notes','field']
   };
@@ -1134,6 +1199,45 @@ function startStudio() {
     pointer=null;
     studio.classList.remove('dragging','seeking');
   }
+  // The expanded viewer shares the scene's frame index, renderer and decode cache.
+  // One pending seek survives a rapid drag. Changing scenes cancels that seek.
+  const transport=$('#frame-transport'), track=$('#frame-track'), clock=$('#frame-progress');
+  const guidance=$('#frame-help');
+  function updateFrame(index){
+    if(!viewer.open || !clip || staticOnly())return;
+    const n=clip.frames.length;
+    if(track.max!==String(n-1))track.max=n-1;
+    track.value=index;
+    const pad=v=>String(v).padStart(2,'0');
+    clock.textContent=pad(index+1)+' / '+pad(n);
+    track.style.setProperty('--elapsed',(100*index/(n-1)).toFixed(2)+'%');
+    track.setAttribute('aria-valuetext','Frame '+(index+1)+' of '+n);
+  }
+  function syncTransport(){
+    if(!viewer.open)return;
+    const ready=!!clip&&!staticOnly()&&!failure;
+    transport.hidden=!ready;
+    guidance.hidden=ready;
+    if(ready){updateFrame(frameIndex);return}
+    guidance.textContent=failure?'Showing the still image. Press Play to retry.':
+      navigator.connection?.saveData?'Still images are on while Data Saver is active.':
+      gentle.matches?'Motion is reduced. Use the icons to change scenes.':
+      motionOff()?'Motion is paused. You can still switch scenes.':
+      playing?'Loading animation…':'Press Play to load this animation.';
+  }
+  function scrubTo(index){
+    if(!clip||staticOnly())return;
+    cycling=false;
+    intent=true;
+    wanted=playing=false;
+    stopLoop();
+    controls();
+    requested=index;
+    updateFrame(index);
+    showPosition(index);
+    if(!seekFrame)seekFrame=requestAnimationFrame(seek);
+  }
+  track.addEventListener('input',()=>scrubTo(track.valueAsNumber));
   function showPosition(index){
     meter.style.setProperty('--at',index/(clip.frames.length-1));
     studio.classList.add('seeking');
@@ -1147,6 +1251,19 @@ function startStudio() {
   const running=()=>playing && (cycling||intent) && !failure;
   function controls(){
     tourState();
+    syncTransport();
+    // The canvas is steppable from the keyboard when motion is enabled.
+    if (clip && staticOnly()) {
+      studio.setAttribute('aria-disabled','true');
+      studio.setAttribute('aria-label',described[key]);
+      studio.tabIndex=-1;
+    } else {
+      studio.removeAttribute('aria-disabled');
+      if (clip && studio.tabIndex<0) {
+        studio.setAttribute('aria-label',described[key]+' Drag or use the arrow keys to scrub.');
+        studio.tabIndex=0;
+      }
+    }
     toggleMotion.disabled=staticOnly();
     toggleMotion.classList.toggle('stopped',!running());
     const label=failure?'Retry animation':running()?(cycling?'Pause tour':'Pause animation'):'Play animation';
@@ -1184,6 +1301,7 @@ function startStudio() {
         ctx.drawImage(image,x,y,w,h);
       }
       frameIndex=index;
+      if(!seekFrame) updateFrame(index);
       studio.setAttribute('aria-valuenow',String(Math.round(index*100/(clip.frames.length-1))));
       if(wrap.hidden){
         model.hidden=true;
@@ -1316,21 +1434,17 @@ function startStudio() {
   });
   toggleMotion.addEventListener('click',togglePlay);
   studio.addEventListener('keydown', event => {
-    if (!clip || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!clip || staticOnly() || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key===' ' || event.key==='Enter') { event.preventDefault(); togglePlay(); return; }
     const n=clip.frames.length-1;
     const actions={Home:0,End:n,ArrowLeft:desired-2,ArrowRight:desired+2,ArrowDown:desired-2,ArrowUp:desired+2};
     if (!Object.hasOwn(actions,event.key)) return;
     event.preventDefault();
     clearSeek();
-    manual();
-    intent=true;wanted=playing=false;sync();
-    const index=Math.min(n,Math.max(0,actions[event.key]));
-    showPosition(index);
-    draw(index);
+    scrubTo(Math.min(n,Math.max(0,actions[event.key])));
   });
   studio.addEventListener('pointerdown',event => {
-    if (!clip || !event.isPrimary || event.button!==0) return;
+    if (!clip || staticOnly() || !event.isPrimary || event.button!==0) return;
     studio.setPointerCapture(event.pointerId);
     pointer={id:event.pointerId,x:event.clientX,y:event.clientY,width:studio.getBoundingClientRect().width,start:frameIndex,moved:false};
     stopLoop();

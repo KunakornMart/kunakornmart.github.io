@@ -38,7 +38,7 @@ try {
   if (localStorage.getItem('mart-theme') === 'light') document.documentElement.dataset.theme = 'light';
 } catch {}
 </script>
-<link rel="stylesheet" href="assets/portfolio.css?v=a40a19342">
+<link rel="stylesheet" href="assets/portfolio.css?v=3fe7f85cc">
 <!--
 Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)
 
@@ -344,7 +344,7 @@ try {
  }
 } catch {}
 </script>
-<script defer src="assets/portfolio.js?v=7421456fc" onerror="document.documentElement.classList.remove('boot')"></script>
+<script defer src="assets/portfolio.js?v=e01fbc75c" onerror="document.documentElement.classList.remove('boot')"></script>
 <script defer src="assets/cases.js?v=fd5f29f21"></script>
 </head>
 <body id="top">
@@ -458,7 +458,7 @@ try {
    <p class="kicker">Hi, I’m Mart</p>
    <h1 id="name">Kunakorn<br><em>Pruksakorn</em><span>.</span></h1>
    <p class="role">AI Engineer at MTS Gold Group<span>Assistant Manager</span></p>
-   <p class="bio">I started out maintaining brewery controls. At MTS, I build tools to flag payment mismatches and check support tickets in chat.</p>
+   <p class="bio">I started out programming brewery controls. Now I build tools for checking payments at the branch and tracking support tickets in chat.</p>
    <div class="actions">
     <a class="primary" href="#p-reconciliation">Try the payment demo <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a>
     <a class="all-work" href="#projects"><svg class="icon grid" viewBox="0 0 24 24" aria-hidden="true"><use href="#grid"/></svg> All projects</a>
@@ -536,9 +536,76 @@ try {
  </section>
  <div class="wrap highlights" id="selected" role="group" aria-label="Selected projects">
   <div class="highlight-title">Selected work</div>
-  <a href="#p-reconciliation"><span>01</span><strong>Payment review</strong><small>In development</small><svg class="icon diagonal" viewBox="0 0 24 24" aria-hidden="true"><use href="#diagonal"/></svg></a>
-  <a href="#p-request-tracking"><span>02</span><strong>Mochi &amp; tickets</strong><small>Deployed internally</small><svg class="icon diagonal" viewBox="0 0 24 24" aria-hidden="true"><use href="#diagonal"/></svg></a>
-  <a href="#p-flare"><span>03</span><strong>Flare gas monitoring</strong><small>Thailand Quality Prize</small><svg class="icon diagonal" viewBox="0 0 24 24" aria-hidden="true"><use href="#diagonal"/></svg></a>
+  <a href="#p-reconciliation">
+   <svg class="work-art" viewBox="0 0 112 96" fill="none" aria-hidden="true">
+    <defs>
+     <linearGradient id="au-edge"><stop stop-color="#fff5c9"/><stop offset=".14" stop-color="#e4a142"/><stop offset=".69" stop-color="#97511f"/><stop offset=".86" stop-color="#ffb745"/><stop offset="1" stop-color="#faf3b9"/></linearGradient>
+     <linearGradient id="au-face" x2=".86" y2=".65"><stop stop-color="#d78420"/><stop offset=".31" stop-color="#f2ad3c"/><stop offset=".47" stop-color="#fff4b7"/><stop offset=".93" stop-color="#efb04e"/></linearGradient>
+     <linearGradient id="glass-face" x1="0" y1="1" x2=".73" y2="0"><stop stop-color="#0a1849"/><stop offset=".42" stop-color="#1746b5"/><stop offset=".85" stop-color="#4e93fc"/><stop offset="1" stop-color="#bbcfff"/></linearGradient>
+     <linearGradient id="bevel" x2=".94" y2=".33"><stop stop-color="#152b63"/><stop offset=".19" stop-color="#97ccff"/><stop offset=".38" stop-color="#2854bb"/><stop offset=".56" stop-color="#122257"/><stop offset=".72" stop-color="#a9d4ff"/><stop offset="1" stop-color="#142768"/></linearGradient>
+     <linearGradient id="rim" x1=".1" y1="0" x2=".76" y2="1"><stop stop-color="white"/><stop offset=".4" stop-color="#639af7"/><stop offset=".68" stop-color="#b2d8ff"/><stop offset="1" stop-color="#123589"/></linearGradient>
+     <radialGradient id="pedestal"><stop stop-color="#3888ff" stop-opacity=".5"/><stop offset="1" stop-color="#427eff" stop-opacity="0"/></radialGradient>
+     <g id="work-platform" stroke-linejoin="round">
+      <ellipse cx="55" cy="68" rx="56" ry="25" fill="url(#pedestal)"/>
+      <path d="M10 56L52 32 102 57V64Q102 66 98 68L63 87Q59 89 53 86L13 67Q10 65 10 63Z" fill="url(#bevel)" stroke="#597ede"/>
+      <path d="M13 54L48 36Q53 33 58 35L99 54Q105 57 99 60L63 80Q59 82 53 79L13 60Q7 57 13 54Z" fill="#0c204d" stroke="url(#rim)" stroke-width="2"/>
+      <path d="M19 57L54 39 93 57 58 76Z" stroke="#4775c7"/>
+      <path d="M70 80L84 72" stroke="#80e4ff" stroke-width="1.5"/>
+      <path d="M18 65L25 68" stroke="#ffd281" stroke-width="2"/>
+     </g>
+    </defs>
+    <use href="#work-platform"/>
+    <g class="work-ingot" stroke-linejoin="round">
+     <path d="M19 48L24 33 68 12 91 23 96 39 48 64Z" fill="url(#au-edge)" stroke="#f7bd61"/>
+     <path d="M48 64L50 46 91 23 96 39Z" fill="url(#au-edge)"/>
+     <path d="M24 33L67 12 91 23 50 46Z" stroke="#ffebaa" stroke-width="1.8" fill="url(#au-face)"/>
+     <path d="M23 36L50 49 93 26" stroke="#763f13" stroke-opacity=".54"/>
+     <path d="M49 26L61 32 69 28 57 22Z" stroke="#aa6a16" stroke-width="1.7"/><path d="M39 29L53 36" stroke="#bb761d" stroke-width="2"/>
+     <path d="M24 33L19 48 47 62M50 46L48 62" stroke="#fff1bb" stroke-width="1.6"/>
+    </g>
+   </svg>
+   <strong>Payment review</strong><small>In development</small>
+   <svg class="icon diagonal" viewBox="0 0 24 24" aria-hidden="true"><use href="#diagonal"/></svg>
+  </a>
+  <a href="#p-request-tracking">
+   <svg class="work-art" viewBox="0 0 112 96" fill="none" aria-hidden="true">
+    <ellipse cx="55" cy="78" rx="54" ry="14" fill="url(#pedestal)"/>
+    <g transform="translate(48 7) skewY(9)" stroke-linejoin="round">
+     <path d="M7 1H47Q54 1 54 10V34Q54 42 47 42H44V52L29 42H7Q1 42 1 33V9Q1 1 7 1Z" fill="url(#au-edge)" stroke="#ffd589" stroke-width="1.7"/>
+     <path d="M10 6H44Q50 6 50 11V32Q50 37 45 37H9Z" fill="#451f07" stroke="#ffdfa3"/>
+     <path d="M24 19L30 25 40 14" stroke="#ffdb91" stroke-linecap="round" stroke-width="3.8"/>
+    </g>
+    <g transform="translate(10 31) skewY(-10)">
+     <g class="work-message">
+      <path d="M5 4L12 0H64Q72 0 72 9V40Q72 46 67 48L60 51H26L12 63 6 59V48L1 41V9Z" fill="url(#bevel)" stroke="#85bcff" stroke-width="1.6"/>
+      <path d="M9 4H57Q65 4 65 13V42Q65 51 57 51H26L10 63V51Q1 51 1 42V13Q1 4 9 4Z" fill="url(#glass-face)" stroke="url(#rim)" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M5 34V13Q5 8 11 8H56" stroke="#c3eaff" stroke-opacity=".7"/>
+      <g fill="#e4f7ff" stroke="#fff"><circle cx="19" cy="29" r="3.4"/><circle cx="33" cy="29" r="3.4"/><circle cx="47" cy="29" r="3.4"/></g>
+     </g>
+    </g>
+   </svg>
+   <strong>Mochi &amp; tickets</strong><small>Deployed internally</small>
+   <svg class="icon diagonal" viewBox="0 0 24 24" aria-hidden="true"><use href="#diagonal"/></svg>
+  </a>
+  <a href="#p-flare">
+   <svg class="work-art" viewBox="0 0 112 96" fill="none" aria-hidden="true">
+    <use href="#work-platform"/>
+    <path d="M45 51V65L55 70 68 63V49" fill="url(#bevel)" stroke="#6386d5"/>
+    <g transform="translate(16 5) skewY(-6)">
+     <circle cx="45" cy="37" r="33" fill="url(#bevel)" stroke="#7ca5ff" stroke-width="1.7"/>
+     <circle cx="36" cy="38" r="33" fill="url(#bevel)" stroke="url(#rim)" stroke-width="2"/>
+     <circle cx="36" cy="38" r="29.5" fill="#081c46" stroke="#071133" stroke-width="2"/>
+     <path d="M17 53A24 24 0 1 1 55 53" stroke="#90d3ff" stroke-width="5" stroke-dasharray="1.5 3.05"/>
+     <path d="M18 50A21 21 0 1 1 54 50" stroke="#5489fc" stroke-width="1.6"/>
+     <path d="M50 20A23 23 0 0 1 58 43" stroke="#ffc566" stroke-width="3"/>
+     <path class="work-needle" d="M30 42L53 25 34 47Z" fill="#ffc468" stroke="#fff0b3" stroke-width=".7"/>
+     <circle cx="36" cy="38" r="4" fill="url(#au-face)" stroke="#ffc775"/>
+     <path d="M29 54H43" stroke="#78cfff" stroke-width="3" stroke-dasharray="2 1"/>
+    </g>
+   </svg>
+   <strong>Flare gas IoT</strong><small>Thailand Quality Prize</small>
+   <svg class="icon diagonal" viewBox="0 0 24 24" aria-hidden="true"><use href="#diagonal"/></svg>
+  </a>
  </div>
 <section id="experience" class="wrap block jobs-view" aria-labelledby="exp-title">
   <h2 id="exp-title">Experience</h2>
@@ -552,11 +619,11 @@ try {
     <div class="job-copy career">
      <div class="role-row"><h4>Assistant Manager</h4><span class="date">Dec 2026 – Present</span></div>
      <p>I run the day-to-day work of the division. I set priorities for our AI, data and software projects, write code and test changes with the teams who use our tools.</p>
-     <p>I’m working with our compliance team to design a single view for reviewing flagged transactions. We start with cases the team sees every day and work out what a reviewer needs to see before making a decision.</p>
+     <p>I’m working with our compliance team on a review screen. When a transaction gets flagged, they’ll see it alongside the customer’s profile and relevant news.</p>
      <div class="role-row"><h4>Senior AI Engineer</h4><span class="date">Aug – Dec 2026</span></div>
      <p>I built our ticketing system and connected it to Mochi, a chat assistant. Colleagues can check a ticket or ask how to file a request.</p>
      <p>For gold buybacks, branch staff walked me through cases involving missing and duplicate payments. Together we decided which transfers the tool could match automatically and which needed a person to review them.</p>
-     <div class="job-links"><a href="#p-request-tracking">Mochi &amp; tickets <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a><a href="#p-reconciliation">Reconciliation <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a></div>
+     <div class="job-links"><a href="#p-request-tracking">Mochi &amp; tickets <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a><a href="#p-reconciliation">Reconciliation <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a><a href="#p-reconciliation">Payment review <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a><a href="#p-reconciliation">Reconciliation <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a></div>
     </div>
    </article>
    <article class="job">
@@ -570,7 +637,7 @@ try {
      <p>I looked after Siemens S7-1500 controllers and Braumat SCADA on the production lines. When a battery alarm came in, the first question was which cabinet to check.</p>
      <p>I built a dashboard that showed the maintenance team which PLC raised the alarm and how often it had happened. That project won first prize at Boon Rawd Excellence in Manufacturing in 2025.</p>
      <p>Later, I used OCR and vector search to build a RAG assistant for our Braumat manuals and I/O lists. I also used production history to forecast CO₂ demand.</p>
-     <div class="job-links"><a href="#p-plc-batteries">PLC alerts <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a><a href="#p-flare">Flare gas <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a><a href="#p-co2-forecast">CO₂ forecast <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a></div>
+     <div class="job-links"><a href="#p-plc-batteries">PLC alerts <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a><a href="#p-flare">Flare gas <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a><a href="#p-co2-forecast">CO₂ forecast <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a><a href="#p-flare">Flare gas IoT <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a><a href="#p-flare">Flare gas <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a><a href="#p-co2-forecast">CO₂ forecast <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a></div>
     </div>
    </article>
   </div>
@@ -939,7 +1006,7 @@ try {
        <p>I built and deployed an internal ticket desk for submitting, assigning and tracking requests. I connected Mochi to its API so people could follow up from chat.</p>
        <p>“How do I file a request?” and “Has anyone picked up my ticket?” sound similar. Only the second one needs a live lookup.</p>
        <div class="route-sample js-only" role="group" aria-label="Mochi routing example">
-        <div class="micro">Mochi · Sample questions</div>
+        <div class="micro">Mochi · Fictional examples</div>
         <div class="sample-picks">
          <button type="button" aria-pressed="true">Status</button>
          <button type="button" aria-pressed="false">How to file</button>
@@ -947,19 +1014,22 @@ try {
         </div>
         <div aria-live="polite" aria-atomic="true">
          <div class="sample-case">
-          <q>Has anyone picked up my ticket?</q>
+          <q>Has anyone picked up ticket #24?</q>
           <strong><svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg> Ticketing API</strong>
-          <span>Mochi checks the current assignment in the same record the support team updates.</span>
+          <span>The reply comes from the ticket record, so it changes when the support team takes the case.</span>
+          <div class="mochi-reply"><b>Mochi</b><span>Yes. The support team picked up #24 at 10:15. It’s in progress.</span></div>
          </div>
          <div class="sample-case" hidden>
           <q>How do I submit a request?</q>
           <strong><svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg> Saved instructions</strong>
-          <span>A rule recognizes the question and returns the steps for filing a ticket.</span>
+          <span>A rule handles this question without looking up a ticket.</span>
+          <div class="mochi-reply"><b>Mochi</b><span>Open the ticket desk, choose New request and describe what happened.</span></div>
          </div>
          <div class="sample-case" hidden>
-          <q>Can you help me explain this issue?</q>
+          <q>I can’t sign in as <span>alex@example.com</span>. Can you draft a ticket?</q>
           <strong><svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg> Privacy check</strong>
-          <span>When a question needs a language model, the app masks personal details before sending the text.</span>
+          <span>The app masks the address before sending the message to the language model.</span>
+          <div class="mochi-reply"><b>Text sent to the model</b><span>I can’t sign in as <mark>[email]</mark>. Can you draft a ticket?</span></div>
          </div>
         </div>
        </div>
@@ -983,8 +1053,15 @@ try {
        <p>I used the LST20 corpus to train a BiLSTM on Thai characters. For each character, the model estimates how likely it is to start a word.</p>
        <div class="example" data-demo="words">
         <span class="micro">Hand-segmented example</span>
-        <p class="words" lang="th" aria-live="polite">ตรวจสอบยอดชำระเงิน</p>
+        <p class="words" lang="th" aria-live="polite" aria-atomic="true">ตรวจสอบยอดชำระเงิน</p>
+        <span class="word-gloss">“Check the payment amount”</span>
         <button type="button" aria-pressed="false">Show word boundaries</button>
+        <label class="word-control">
+         <span>Split threshold <strong>Medium</strong></span>
+         <input type="range" min="0" max="2" step="1" value="1" aria-label="Split threshold" aria-valuetext="Medium" autocomplete="off">
+         <span aria-hidden="true">More splits <span>Fewer splits</span></span>
+        </label>
+        <div class="word-note">Move the slider to see how the same phrase can split in different places.</div>
        </div>
        <p>I tuned the cutoff for starting a new word. Set it too low and the model splits words in the middle. Set it too high and it joins separate words. My entry placed second on the private leaderboard with a score of 0.97628.</p>
        <div class="chips"><span>PyTorch</span><span>BiLSTM</span><span>LST20</span></div>
@@ -1571,12 +1648,18 @@ try {
 <dialog id="viewer" aria-labelledby="scene-title">
  <div class="viewer-top"><span class="micro" id="scene-count"></span><button class="icon-button" id="exit-view" aria-label="Close 3D viewer" autofocus><svg class="icon x" viewBox="0 0 24 24" aria-hidden="true"><use href="#x"/></svg></button></div>
  <div class="viewer-body">
-  <div id="stage-slot"></div>
+  <div class="scene-console">
+    <div id="stage-slot"></div>
+    <label id="frame-transport" hidden>Frame
+     <input type="range" min="0" step="1" value="0" id="frame-track" aria-label="Animation frame">
+     <span id="frame-progress" aria-hidden="true"></span>
+    </label>
+    <p class="scrub-help" id="frame-help" role="status"></p>
+   </div>
   <div class="scene-text">
    <h2 id="scene-title"></h2>
    <p id="scene-desc"></p>
    <a class="text-link" id="more-scene" href="#field"><span>How I work</span> <svg class="icon linkarrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg></a>
-   <p class="scrub-help">Drag to scrub the animation. Tap to pause or play.</p>
   </div>
  </div>
 </dialog>
