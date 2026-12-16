@@ -384,8 +384,6 @@ html:not(.ready) .agent-notes p+p{margin-top:.6rem!important}
  .hero .intro{animation:arrive .55s cubic-bezier(.19,.8,.21,1) both}
  .primary{transition:transform .2s,box-shadow .2s,background-color .2s}
  .primary:hover{transform:translateY(-2px)}button:active,.primary:active{transform:scale(.98)}
- .studio.playing .pulse{animation:orbit 10s linear infinite}
- .studio.playing .ticks{animation:mark 32s linear infinite}
  .studio .field{transform:translate3d(var(--gx,0px),var(--gy,0px),0);transition:transform .5s}
  .feature{perspective:1000px}
  .feature .cover{transition:transform .34s cubic-bezier(.2,.82,.24,1),box-shadow .35s}
@@ -398,8 +396,6 @@ html:not(.ready) .agent-notes p+p{margin-top:.6rem!important}
  .has-js-motion .to-reveal{opacity:1;transform:translateY(12px);transition:opacity .45s,transform .45s cubic-bezier(.18,.68,.2,1)}
  .has-js-motion .to-reveal.shown,.has-js-motion .to-reveal:focus-within{opacity:1;transform:none}
  @keyframes arrive{from{opacity:.35;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
- @keyframes mark{to{stroke-dashoffset:22}}
- @keyframes orbit{to{stroke-dashoffset:-100}}
  @keyframes pop{0%{transform:scale(.84)}60%{transform:scale(1.09)}}
 }
 .about-photo{aspect-ratio:4/5;max-width:310px;border-radius:16px;overflow:hidden;margin-top:1.8rem}
@@ -1215,8 +1211,17 @@ h1 span{color:var(--signal)}
 @media(min-width:1131px){.head nav{gap:clamp(1rem,2.05vw,2.2rem);padding-left:3rem}}
 /* Stable controls, independent automatic rotation */
 #tour{position:absolute;z-index:2;left:1%;top:-.4%;color:var(--muted);gap:7px;align-items:center;min-height:40px;font:400 .74rem var(--mono);padding-right:4px}
-#tour>svg:first-child{height:30px;width:30px;fill:none;stroke:var(--line);stroke-width:1.5;transform:rotate(-90deg)}
-#arc-time{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100}
+#arc-time{display:flex;position:relative;box-sizing:border-box;width:30px;height:30px}
+#arc-time::before{content:"";position:absolute;inset:1px;border-radius:50%;border:1.5px solid var(--line)}
+#arc-time i{position:absolute;inset:1px;overflow:hidden;clip-path:inset(0 0 0 50%)}
+#arc-time i+i{transform:rotate(180deg)}
+#arc-time i::before{
+ content:"";display:block;box-sizing:border-box;width:100%;height:100%;border-radius:50%;
+ border:1.5px solid var(--accent);clip-path:inset(0 50% 0 0);transform:rotate(0deg)
+}
+#arc-time.counting i::before{animation:tour-count var(--half-tour) linear both}
+#arc-time.counting i+i::before{animation-delay:var(--half-tour)}
+@keyframes tour-count{to{transform:rotate(180deg)}}
 #tour .cycle{position:absolute;width:15px;height:15px;left:7.5px}
 #tour[aria-pressed=true] .icon{color:var(--accent)}
 #tour:hover{color:var(--fg)}
@@ -1440,23 +1445,22 @@ html.still .k-frame canvas{display:none}
 /* Optical paths behind the stage. The raster only changes with size or palette. */
 .hero{position:relative;isolation:isolate}
 .fibres{position:absolute;isolation:isolate;overflow:hidden;pointer-events:none;inset:0 auto 0 50%;width:var(--sky-width,100vw);transform:translateX(-50%);z-index:-1;mask-image:linear-gradient(transparent,#000 12% 86%,transparent)}
+.fibres:not(.drawn){visibility:hidden}
 .fibres .current{position:absolute;inset:0;background:radial-gradient(ellipse 34% 55% at 74% 45%,#135cfa25,transparent)}
 .fibres canvas{display:block;width:100%;height:100%}
-.fibres b{position:absolute;left:0;top:0;width:33px;height:1.6px;color:#95ceff;background:linear-gradient(90deg,transparent,currentColor);offset-anchor:100% 50%;border-radius:50%;opacity:0;filter:drop-shadow(0 0 3px currentColor)}
+.fibres b{position:absolute;left:0;top:0;width:33px;height:1.6px;transform-origin:100% 50%;translate:-100% -50%;color:#95ceff;background:linear-gradient(90deg,transparent,currentColor);border-radius:50%;opacity:0;filter:drop-shadow(0 0 3px currentColor)}
 .fibres b:after{content:'';position:absolute;width:3.5px;height:3.5px;right:0;top:50%;transform:translateY(-50%);background:#fff;border-radius:100%;box-shadow:0 0 8px 1px currentColor}
 .fibres b:nth-child(4n){color:var(--gold);width:20px}
 [data-theme=light] .fibres b{color:var(--signal)}
 [data-theme=light] .fibres .current{background:radial-gradient(ellipse 37% 56% at 72% 40%,#4a8bff18,transparent)}
-@keyframes flowlight{0%{offset-distance:var(--start);opacity:0}12%,84%{opacity:.94}100%{offset-distance:100%;opacity:0}}
 @keyframes shiftlight{from{transform:translateY(-1.2%) scaleY(.965)}to{transform:translateY(1.2%) scaleY(1.03)}}
 @media(max-width:760px){
- .fibres{top:auto;height:var(--stage-height,48%)}
+ .fibres{top:auto;height:var(--stage-height,0px)}
  .fibres .current,[data-theme=light] .fibres .current{background:radial-gradient(ellipse 62% 46% at 48% 50%,var(--blueglow),transparent)}
  .fibres b{width:20px}
 }
 @media(prefers-reduced-motion:no-preference){
  html:not(.still) .fibres.live .current{animation:shiftlight 8s ease-in-out infinite alternate}
- html:not(.still) .fibres.live b{animation:flowlight var(--period) linear var(--start-time) infinite}
 }
 @media(forced-colors:active){.fibres{display:none}}
 /* Scene picker */
@@ -1773,19 +1777,16 @@ html.direct-jump{scroll-behavior:auto}
 }
 .studio .tracks{pointer-events:none}
 .tracks .satellite,.tracks .beacon{stroke-width:5.2;stroke-linecap:round;stroke-dasharray:.025 99.975;--phase:-45;stroke-dashoffset:var(--phase);stroke:var(--gold)}
-.tracks .satellite{filter:drop-shadow(0 0 3px var(--gold))}
+.tracks .satellite{opacity:.6}
 .tracks .meridian{stroke-width:1.2;stroke:var(--stage-hue,var(--accent));opacity:.22}
 .tracks .pulse-s{stroke-width:2;stroke:var(--stage-hue,var(--accent));stroke-dasharray:.36 1.3 .75 .9 1.1 .54 2.15 92.9;--phase:-4;stroke-dashoffset:var(--phase);opacity:.82;stroke-linecap:round}
 .tracks .beacon{--phase:-11.05;stroke:var(--accent)}
 [data-theme=light] .tracks .meridian{stroke:var(--signal)}
 .studio .tracks .cross-track{opacity:.92}
 @media(prefers-reduced-motion:no-preference){
- .studio.playing .satellite{animation:revolution 17s linear infinite reverse}
- .studio.playing .beacon,.studio.playing .pulse-s{animation:revolution 12s linear infinite reverse}
  .studio .tracks .cross-track{transition:opacity .45s}
  .studio.seeking .cross-track{opacity:.36}
 }
-@keyframes revolution{to{stroke-dashoffset:calc(var(--phase) - 100)}}
 @keyframes wash-light{from{transform:translateX(-110%) skewX(-22deg)}to{transform:translateX(160%) skewX(-22deg)}}
 @media(prefers-reduced-motion:no-preference) and (hover:hover){
  #certs a.credential .proof-thumb,.ed-study,.ed-heading{isolation:isolate}
@@ -1938,17 +1939,11 @@ html.arriving{scroll-behavior:auto}
  .hero .studio .scene-meter{left:27%;width:48%}
 }
 @media(prefers-reduced-motion:no-preference){
- html:not(.still) .studio.playing .moving-light{animation:orb-loop 21s infinite linear}
- html:not(.still) .studio.playing .moving-light.opposite{animation:orb-back 15s infinite linear}
- html:not(.still) .studio.playing .trace-current{animation:feed-contact 4.6s ease-in-out infinite}
  html:not(.still) #enlarge.icon-button .icon{transition:transform .33s cubic-bezier(.2,.78,.2,1)}
  #enlarge.icon-button:hover .icon{transform:scale(1.2)}
  html:not(.still) .hero .actions .icon-button{transition:background-color .25s,transform .25s}
  .hero .actions .icon-button:hover{background:var(--surface);transform:translateY(-3px)}
 }
-@keyframes feed-contact{0%,12%{opacity:0;stroke-dashoffset:8}30%,65%{opacity:1}85%,100%{opacity:0;stroke-dashoffset:-100}}
-@keyframes orb-loop{to{stroke-dashoffset:-115}}
-@keyframes orb-back{to{stroke-dashoffset:31}}
 @media(forced-colors:active){#name em{background:none;color:CanvasText}}
 /* Timeline and study controls */
 .jobs-view .role-row .date{letter-spacing:-.01em}
@@ -2369,7 +2364,7 @@ html:not(.ready) .ed-study .ed-copy{margin-top:1.3rem}
 .profiles:after{content:"";height:1px;width:min(11rem,38%);margin-left:.55rem;background:linear-gradient(90deg,var(--line),transparent)}
 /* Reserve the dock before the script initializes. */
 .boot:not(.ready) .hero .dock[hidden]{display:flex!important;visibility:hidden}
-.boot:not(.ready) .modes :is(#ambient,#theme){display:grid!important;visibility:hidden}
+.boot:not(.ready) .modes :is(#ambient,#theme,#find-launch){display:grid!important;visibility:hidden}
 .hero .visual .stage-caption:after{content:'Illustration';margin-left:.5rem;border-left:1px solid var(--line);padding-left:.88rem;color:var(--muted);font-size:.72rem}
 @container(max-width:425px){.hero .visual .stage-caption:after{display:none}}
 .hero .studio[data-scene=arm]{--stage-hue:#85b8ff}
@@ -2650,6 +2645,13 @@ dialog[open]{overscroll-behavior:contain}
 .a17-bank .a17-row strong{color:var(--result)}
 .a17-verdict{display:flex;flex-direction:column;gap:.23rem;margin:.9rem 0 1rem;color:var(--sub)}
 .a17-verdict strong{color:var(--result);font-size:1rem}
+.a17-compare{margin:0 0 .68rem;padding-bottom:.7rem;border-bottom:1px solid var(--line)}
+.a17-adjust{display:grid;grid-template-columns:1fr .8fr 1fr;gap:4px;margin:.48rem 0 .65rem}
+.a17-adjust button{font:600 clamp(.77rem,3.4cqw,.92rem)/1.22 Sans,sans-serif;border-radius:9px;background:var(--paper);padding:.25rem;border:1px solid var(--line);color:var(--sub)}
+.a17-adjust button[aria-pressed=true]{color:var(--accent);border-color:currentColor;background:var(--lift)}
+.a17-receipt{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.25rem;color:var(--muted);font-size:.9rem}
+.a17-receipt output{font:600 .92rem/1.5 var(--mono);color:var(--result)}
+.a17-detail{scroll-margin-block:78px 20px}
 .a17-detail,.a17-fallback{margin-top:1rem;border-left:2px solid var(--result);padding-left:.88rem;color:var(--sub)}
 html:not(.ready.cases-ready) :is(.case-prompt,.a17 button,.a17-tools,.a17-cases),.ready.cases-ready .a17-fallback{display:none}
 @container(max-width:24rem){
@@ -3519,3 +3521,22 @@ html:not(.ready) :is(#studio,.studio-link){display:none}
  .rig-head:has(.lab-share){gap:.24rem}
 }
 @media(max-width:329px){.rig-head h2{font-size:1.04rem}}
+
+/* Keep the etched scale static. Two tiny lights share one rotating layer.
+   The ellipse follows the 315 × 216 radius instrument in the SVG. */
+.orbit-path{
+ position:absolute;z-index:-1;pointer-events:none;left:50%;top:51.36%;width:97%;aspect-ratio:1;
+ transform:translate(-50%,-50%) rotate(-23deg) scaleY(.686)
+}
+.studio[data-scene=agents] .orbit-path,.has-photo .orbit-path{display:none}
+.orbit-path i{position:absolute;inset:0;transform:rotate(27deg)}
+.orbit-path i::before,.orbit-path i::after{
+ content:"";position:absolute;top:50%;left:0;width:5px;height:5px;border-radius:50%;
+ background:currentColor;color:var(--gold);box-shadow:0 0 5px currentColor,0 0 14px currentColor;
+ transform:translate(-50%,-50%) scaleY(1.3)
+}
+.orbit-path i::after{left:100%;color:var(--stage-hue,var(--accent))}
+@keyframes orbit-pass{to{transform:rotate(387deg)}}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.still) .studio.playing .orbit-path i{animation:orbit-pass 15s linear infinite}
+}

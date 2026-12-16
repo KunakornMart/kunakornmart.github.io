@@ -48,9 +48,11 @@ export function sample(progress,miss){
 
 // Free pose is a separate forward-kinematics exercise. Its small range
 // keeps the open tool above the stock and within the camera envelope.
+function bounded(angles){
+  return axes.map(([,min,max,home],i)=>limit(Number.isFinite(angles[i])?angles[i]:home,min,max));
+}
 export function pose(angles=[]){
-  const [spin,lift,bend]=axes.map(([,min,max,home],i)=>
-    limit(Number.isFinite(angles[i])?angles[i]:home,min,max)*rad);
+  const [spin,lift,bend]=bounded(angles).map(x=>x*rad);
   const axis=[sin(spin),cos(spin),0], reach=[-axis[1],axis[0],0];
   function extend(start,length,elevation){
     const point=add(start,reach,length*cos(elevation));
@@ -60,6 +62,46 @@ export function pose(angles=[]){
   const elbow=extend(base,upper,lift),wrist=extend(elbow,lower,lift-bend);
   return {axis,elbow,wrist,tool:add(wrist,[0,0,-.78]),manual:true,stopped:false,
     grip:0,part:pickup.slice(),bits:[false,false,false]};
+}
+
+const maxPoses=5;
+const pathPrefix='#robot-lab?path=';
+// Only bounded integer joint positions are shareable. Never execute motion
+// from a URL. A visitor must explicitly play or step through a loaded path.
+export function decodePath(hash){
+  if(!hash.startsWith(pathPrefix)||hash.length>80)return null;
+  const parts=hash.slice(pathPrefix.length).split('~');
+  if(parts.length<2||parts.length>maxPoses)return null;
+  const result=[];
+  for(const part of parts){
+    if(!/^-?\d{1,2},\d{2},\d{2}$/.test(part))return null;
+    const values=part.split(',').map(Number);
+    if(values.some((n,i)=>n<axes[i][1]||n>axes[i][2]))return null;
+    if(result.length&&result.at(-1).every((n,i)=>n===values[i]))return null;
+    result.push(values);
+  }
+  return result;
+}
+const travel=(a,b)=>Math.max(...a.map((x,k)=>Math.abs(x-b[k])));
+// Interpolate joint angles and solve the rigid links again on each frame.
+// The quintic timing curve comes to rest at every recorded waypoint.
+export function teachPath(saved){
+  if(saved.length<2||saved.length>maxPoses)throw new RangeError('Record two to five poses.');
+  const points=saved.map(bounded), times=[0], trace=[pose(points[0]).tool];
+  for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i];
+    times.push(times[i-1]+Math.max(750,travel(a,b)*34));
+    // Cache the spatial path only when the recorded poses change.
+    for(let j=1;j<=12;j++)trace.push(pose(between(a,b,j/12)).tool);
+  }
+  const duration=times[times.length-1];
+  function at(ms){
+    const t=limit(Number.isFinite(ms)?ms:0,0,duration);
+    let i=1;
+    while(i<times.length-1&&times[i]<t)i++;
+    return between(points[i-1],points[i],ease(t,times[i-1],times[i]));
+  }
+  return {at,times,duration,trace};
 }
 
 // Orthographic projection. Structural members are drawn back to front in
@@ -280,7 +322,7 @@ function renderer(canvas,plate){
       line(P([tx,ty,tz+.35]),P([tx+side*(.373-s.grip*.095+.16*spread),ty,tz+.35]),ice,.015);
     }
   }
-  return (s,yaw,pitch,mode,spread)=>{
+  return (s,yaw,pitch,mode,spread,trace)=>{
     ca=cos(yaw*rad);sa=sin(yaw*rad);ce=cos(pitch*rad);se=sin(pitch*rad);
     draft=mode===1;xray=mode===2;
     const w=canvas.width,h=canvas.height;
@@ -341,6 +383,15 @@ function renderer(canvas,plate){
     box([x,y,z+.356],.89,.456,.13,carbon,.024);
     line(P([x-.328,y+.222,z+.417]),P([x+.328,y+.222,z+.417]),s.bits[1]?'#5fffd3':glow,.031);
     if(draft)overlay(s);
+    if(trace){
+      // Keep the path readable on a short phone display.
+      const unit=limit(58*Math.min(2,devicePixelRatio||1)/sc,1,2.5);
+      const dots=trace.map(P),r=.057*unit;
+      path(dots,'#001d34bb',.06*unit);
+      path(dots,cyan,.026*unit);
+      for(let i=0;i<dots.length;i+=12)disk(dots[i],r,r,0,'#081f37',goldInk,.023*unit);
+      disk(P(s.tool),.65*r,.65*r,0,'#fff');
+    }
   };
 }
 
@@ -352,7 +403,7 @@ const notes=[
   ['Release','The bar has reached the tray. The jaws open and the grip signal drops.'],
   ['Cycle complete','One bar on the tray, nothing in the gripper. Both readings agree with the move.'],
   ['Pickup missed','The bar slipped past the jaws. With no grip signal, the arm stops before lifting.'],
-  ['Free pose','Try raising the shoulder and bending the elbow. The wrist keeps the jaws level. The pickup cycle stays paused.']
+  ['Free pose','Record at least two poses.']
 ];
 const icon=id=>'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#'+id+'"/></svg>';
 const markup=`
@@ -489,6 +540,34 @@ const markup=`
  .rig-pct{display:none}
 }
 @media(max-width:612px) and (orientation:landscape){.rig-grid{display:block}}
+/* Taught motion uses only the space above the three angle inputs. */
+.rig-teach{display:grid;grid-template-columns:1fr auto 1fr;gap:6px}
+.rig-teach button{padding:0 .38rem;color:var(--accent);border:1px solid var(--grid);background:var(--surface);font-size:.84rem}
+.rig-teach button:not(:disabled):hover{border-color:var(--accent)}
+.rig-teach #rig-undo{min-width:52px}
+.rig-teach #rig-play-path:not(:disabled){background:#2258e5;border-color:#497eff;color:white}
+.rig-teach button:disabled{cursor:default;color:var(--muted);background:transparent;border-color:var(--line)}
+.rig-teach-meter{display:flex;align-items:center;gap:12px;min-height:38px;font:500 .76rem/1.2 var(--mono);color:var(--accent)}
+.rig-teach-meter i{flex:auto;height:4px;border-radius:3px;background:var(--line);overflow:hidden}
+.rig-teach-meter em{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--ok));transform-origin:left;transform:scaleX(0)}
+.rig-guide.teaching .rig-report{padding:.85rem 0;min-height:auto}
+.rig-guide.teaching .rig-report h3{font-size:1.4rem;margin-bottom:.38rem}
+.rig-guide.teaching .rig-report p{font-size:.9rem;line-height:1.45}
+.rig-guide.teaching #rig-reset{margin-top:.42rem}
+@media(max-width:935px){
+ .rig-teach button{padding-inline:.14rem;font-size:.8rem}
+ .rig-teach #rig-undo{min-width:46px}
+}
+@media(max-width:770px),(max-height:550px){
+ .rig-guide.teaching .rig-report h3{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+ .rig-guide.teaching .rig-report{padding:.48rem 0}
+ .rig-guide.teaching .rig-report p{font-size:.85rem}
+ .rig-teach-meter{min-height:32px}
+}
+@media(max-width:612px) and (max-height:720px){
+ .rig-grid.teaching .rig-figure{min-height:156px;max-height:30dvh}
+ .rig-grid.teaching .rig-guide,.rig-grid.teaching .rig-bar{padding-top:.32rem}
+}
 </style>
  <div class="rig-grid">
   <div class="rig-bay">
@@ -530,6 +609,14 @@ const markup=`
     ${channels.map(([name])=>'<div><span>'+name+'</span><svg aria-hidden="true" viewBox="0 0 100 18" preserveAspectRatio="none"><path/><line y1="0" y2="18"/></svg><b></b></div>').join('')}
    </div>
    <div class="rig-axes" id="rig-axes" hidden>
+    <div class="rig-teach" role="group" aria-label="Teach a path">
+     <button id="rig-record">Record pose</button>
+     <button id="rig-undo" aria-label="Undo last pose" disabled>Undo</button>
+     <button id="rig-play-path" disabled>Play path</button>
+    </div>
+    <div class="rig-teach-meter">
+     <i aria-hidden="true"><em></em></i><span role="status"></span>
+    </div>
     ${axes.map(([name,min,max,home])=>'<label><span>'+name+'</span><input type="range" id="rig-'+name.toLowerCase()+'" aria-label="'+name+' angle" min="'+min+'" max="'+max+'" value="'+home+'"><b aria-hidden="true"></b></label>').join('')}
    </div>
    <button id="rig-reset">${icon('repeat')}<span>Start over</span></button>
@@ -566,18 +653,123 @@ export function mount(lab,quiet){
     if(playing)advance(performance.now());
     rate=Number(speed.value);
   };
+  const record=node('#rig-record'),undo=node('#rig-undo'),replay=node('#rig-play-path');
+  const progress=node('.rig-teach-meter em'),summary=node('.rig-teach-meter span');
+  const saved=[];
+  let path,elapsed=0,started=null,step=-1,actual,origin,lead=0;
+  function pathProgress(){
+    progress.style.transform='scaleX('+((elapsed+lead)/(path.duration+lead))+')';
+  }
+  function angles(){return sliders.map(el=>el.valueAsNumber)}
+  function showPose(values){
+    actual=values;
+    sliders.forEach((input,i)=>{
+      const next=Math.round(values[i]);
+      if(input.valueAsNumber===next)return;
+      input.value=next;
+      showAxis(input);
+    });
+  }
+  function teachUI(){
+    const n=saved.length, active=started!==null;
+    const full=n===maxPoses, complete=path&&elapsed===path.duration;
+    const same=n>0&&angles().every((x,i)=>x===saved[n-1][i]);
+    const canResume=path&&(elapsed!==0||lead>0)&&!complete;
+    record.disabled=active||full||same;
+    undo.disabled=active||!n;
+    replay.disabled=!path;
+    replay.textContent=quiet()?'Step':active?'Pause':complete?'Replay':canResume?'Resume':'Play path';
+    const description=active?'Watch the tool trace the path.':
+      full?'Five poses saved. Undo to edit.':
+      same&&n===1?'Move a joint and record again.':
+      n>=2?'The link above includes your poses.':notes[7][1];
+    const output=node('.rig-report p');
+    if(output.textContent!==description)output.textContent=description;
+    const text=complete?'Path complete':step>=0&&quiet()?'Pose '+(step+1)+' of '+n:
+      active?'Playing · '+n+' poses':canResume?'Paused · '+n+' poses':n+' / '+maxPoses+' saved';
+    if(summary.textContent!==text)summary.textContent=text;
+    if(active||complete||canResume||step>=0)pathProgress();
+    else progress.style.transform='scaleX('+(n/maxPoses)+')';
+  }
+  function stopPath(){
+    started=null;elapsed=0;step=-1;actual=null;lead=0;
+    teachUI();queue();
+  }
+  function linkPath(){
+    if(!lab.open||history.state?.sheet!==lab.id)return;
+    const sharing=manual&&!!path;
+    const label=sharing?'Copy lab link with recorded poses':'Copy lab link';
+    const share=node('.lab-share');
+    share.title=label;
+    share.setAttribute('aria-label',label);
+    const hash=sharing?pathPrefix+saved.map(p=>p.join(',')).join('~'):'#robot-lab';
+    if(hash!==location.hash)history.replaceState(history.state,'',hash);
+  }
+  function updatePath(){
+    path=saved.length>1?teachPath(saved):null;
+    linkPath();
+    stopPath();
+  }
+  record.onclick=()=>{
+    if(!manual||record.disabled)return;
+    saved.push(angles());
+    updatePath();
+  };
+  undo.onclick=()=>{
+    if(!manual||undo.disabled)return;
+    saved.pop();
+    updatePath();
+  };
+  replay.onclick=()=>{
+    if(!manual||!path)return;
+    if(quiet()){
+      started=null;lead=0;
+      step=(step+1)%saved.length;
+      elapsed=path.times[step];
+      showPose(saved[step]);
+    }else if(started!==null)started=null;
+    else{
+      // Ease back to the first pose before tracing the saved path.
+      if((elapsed===0&&!lead)||elapsed===path.duration){
+        origin=angles();
+        const delta=travel(origin,saved[0]);
+        lead=delta?Math.max(420,delta*20):0;
+        elapsed=-lead;
+      }
+      started=performance.now();
+    }
+    teachUI();queue();
+  };
+  function instruct(now){
+    if(started===null)return;
+    if(quiet()||!inView){
+      started=null;
+      teachUI();
+      return;
+    }
+    elapsed=Math.min(path.duration,elapsed+Math.max(0,now-started));
+    started=Math.max(started,now);
+    showPose(elapsed<0?between(origin,saved[0],ease(elapsed,-lead,0)):path.at(elapsed));
+    pathProgress();
+    if(elapsed===path.duration){started=null;teachUI()}
+    else queue();
+  }
   function resetAxes(){
     sliders.forEach((input,i)=>{
       input.value=axes[i][3];
       input.oninput();
     });
   }
+  function showAxis(input){
+    input.nextElementSibling.textContent=input.value+'°';
+    input.setAttribute('aria-valuetext',input.value+' degrees');
+    input.style.setProperty('--now',100*(input.valueAsNumber-input.min)/(input.max-input.min)+'%');
+  }
   sliders.forEach(input=>{
     input.oninput=()=>{
-      input.nextElementSibling.textContent=input.value+'°';
-      input.setAttribute('aria-valuetext',input.value+' degrees');
-      input.style.setProperty('--now',100*(input.valueAsNumber-input.min)/(input.max-input.min)+'%');
-      queue();
+      showAxis(input);
+      if(manual)stopPath();
+      else queue();
     };
   });
   resetAxes();
@@ -616,8 +808,9 @@ export function mount(lab,quiet){
       if(u>=1)transition=null;
       else queue();
     }
-    const state=manual?pose(sliders.map(el=>el.valueAsNumber)):sample(t,miss);
-    draw(state,yaw,pitch,mode,spread);
+    if(manual)instruct(now);
+    const state=manual?pose(actual||angles()):sample(t,miss);
+    draw(state,yaw,pitch,mode,spread,manual&&path?.trace);
     if(mode===1){
       const a=add(state.elbow,base,-1),b=add(state.wrist,state.elbow,-1);
       const elevation=v=>Math.atan2(v[2],hypot(v[0],v[1]))/rad;
@@ -634,6 +827,7 @@ export function mount(lab,quiet){
       node('.rig-report h3').textContent=notes[i][0];
       node('.rig-report p').textContent=notes[i][1];
       node('.rig-guide').classList.toggle('missed',state.stopped);
+      if(manual)teachUI();
       reset.textContent=manual?'Reset joints':state.stopped?'Realign and retry':'Start over';
     }
     if(manual){
@@ -691,7 +885,11 @@ export function mount(lab,quiet){
   });
   const scenario=toggle('.rig-guide',index=>{
     const resume=manual&&index===Number(miss);
+    started=null;
     manual=index===2;
+    linkPath();
+    node('.rig-guide').classList.toggle('teaching',manual);
+    node('.rig-grid').classList.toggle('teaching',manual);
     node('.rig-axes').hidden=node('.rig-readout').hidden=!manual;
     node('.rig-monitor').hidden=node('.rig-playback').hidden=manual;
     if(!manual)miss=index===1;
@@ -739,7 +937,11 @@ export function mount(lab,quiet){
     drag.x=e.clientX;drag.y=e.clientY;
   };
   canvas.onlostpointercapture=()=>drag=null;
-  const halt=()=>{pause();cancelAnimationFrame(frame);frame=0;queue()};
+  const halt=()=>{
+    pause();started=null;
+    if(manual)teachUI();
+    cancelAnimationFrame(frame);frame=0;queue();
+  };
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const ro=window.ResizeObserver&&new ResizeObserver(resize);
   const io=window.IntersectionObserver&&new IntersectionObserver(entries=>{
@@ -748,6 +950,18 @@ export function mount(lab,quiet){
   });
   function open(){
     inView=true;drag=null;
+    const poses=decodePath(location.hash);
+    if(poses){
+      saved.splice(0,saved.length,...poses);
+      path=teachPath(saved);
+      scenario(2);
+      stopPath();
+      showPose(saved[0]);
+      teachUI();
+    }else{
+      if(manual&&path)scenario(0);
+      linkPath();
+    }
     resize();ro?.observe(canvas);io?.observe(canvas);
     if(!ro)window.addEventListener('resize',resize);
     document.addEventListener('visibilitychange',halt);

@@ -39,7 +39,7 @@ try {
   if (localStorage.getItem('mart-theme') === 'light') document.documentElement.dataset.theme = 'light';
 } catch {}
 </script>
-<link rel="stylesheet" href="assets/portfolio.css?v=e7460ad10">
+<link rel="stylesheet" href="assets/portfolio.css?v=cc2032364">
 <!--
 Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)
 Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)
@@ -68,8 +68,8 @@ try {
  }
 } catch {}
 </script>
-<script defer src="assets/portfolio.js?v=79129b855" onerror="document.documentElement.classList.remove('boot')"></script>
-<script defer src="assets/cases.js?v=fd5f29f21"></script>
+<script defer src="assets/portfolio.js?v=5f0ce70dc" onerror="document.documentElement.classList.remove('boot')"></script>
+<script defer src="assets/cases.js?v=aeae15ea4"></script>
 </head>
 <body id="top">
 <div id="sky" aria-hidden="true"></div>
@@ -200,7 +200,7 @@ try {
   </div>
   <figure class="visual" aria-label="Interactive 3D illustrations of my work" aria-roledescription="carousel">
    <button class="tour-control js-only" id="tour" type="button" aria-pressed="true" aria-label="Auto tour" title="Auto tour">
-    <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14"/><circle cx="16" cy="16" r="14" pathLength="100" id="arc-time"/></svg><svg class="icon cycle" viewBox="0 0 24 24" aria-hidden="true"><use href="#cycle"/></svg><span>Auto tour</span>
+    <span id="arc-time" aria-hidden="true"><i></i><i></i></span><svg class="icon cycle" viewBox="0 0 24 24" aria-hidden="true"><use href="#cycle"/></svg><span>Auto tour</span>
    </button>
    <div class="studio" data-scene="arm">
     <div class="field" aria-hidden="true"></div>
@@ -240,6 +240,7 @@ try {
       <ellipse rx="282" ry="121" pathLength="100" class="beacon"/>
      </g>
     </svg>
+    <div class="orbit-path" aria-hidden="true"><i></i></div>
     <div class="model" role="img" data-art="robot" aria-label="A robotic arm above a conveyor of gold bars."></div>
     <div class="frame" hidden>
      <canvas id="motion" width="850" height="798" aria-hidden="true"></canvas>
@@ -914,7 +915,18 @@ try {
          <button type="button" class="a17-day">Include July 1</button>
          <button type="button" class="a17-proof" aria-expanded="false">Review evidence</button>
         </div>
-        <div class="a17-detail" hidden></div>
+        <div class="a17-detail" hidden>
+         <div class="a17-compare" hidden>
+          <div class="a17-source">Change the transfer amount</div>
+          <div class="a17-adjust" role="group" aria-label="Difference from order total in satang">
+           <button type="button" data-delta="-1" aria-pressed="false">−1 satang</button>
+           <button type="button" data-delta="0" aria-pressed="true">Exact</button>
+           <button type="button" data-delta="1" aria-pressed="false">+1 satang</button>
+          </div>
+          <div class="a17-receipt"><span>Bank</span> <output aria-live="off"></output></div>
+         </div>
+         <div class="a17-reason"></div>
+        </div>
         <div class="a17-fallback">
          A transfer for A17 appears at 00:02 on July 1, four minutes after the order. The reference and amount agree, so it’s a candidate for review. If there are two transfers or neither one matches, a reviewer needs to check the original records.
         </div>

@@ -18,11 +18,17 @@
     if(hits.length>1)return ['review','Needs review','Two transfers share the same reference and amount. Neither is selected.',
       'The first transfer is closer in time. That alone can’t tell us which entry belongs to the order. Compare the bank transaction IDs and receipts for both entries.','2 entries'];
     const hit=hits[0];
-    if(hit.amount!==order.amount)return ['review','Needs review','The reference matches but the amount differs.',
-      'Check the amounts on the original order and the transfer receipt. A reference alone is insufficient.','Check'];
+    if(hit.amount!==order.amount){
+      const diff=hit.amount-order.amount, distance=Math.abs(diff)+' satang '+(diff<0?'short':'over');
+      return ['review','Needs review','The reference matches. The transfer is '+distance+'.',
+        'The order is for THB 4,820.00. This example compares whole satang, so even a one-satang difference goes to a reviewer. Check the receipt before linking the payment.', 'Check'];
+    }
     const gap=hit.minute-order.minute;
     return ['candidate','One candidate','Reference and amount agree. The transfer arrived '+(gap===1?'one minute':gap+' minutes')+' after the order.',
       'A17 and THB 4,820.00 appear on both records. Check the original receipt and bank transaction ID before confirming the payment.','+'+gap+' min'];
+  }
+  function money(satang){
+    return 'THB '+Math.floor(satang/100).toLocaleString('en-US')+'.'+String(satang%100).padStart(2,'0');
   }
   function bankRow(row){
     const clock=[Math.floor(row.minute/60)%24,row.minute%60].map(n=>String(n).padStart(2,'0')).join(':');
@@ -33,7 +39,7 @@
     ref.textContent='Transfer '+row.ref;
     time.dateTime=(next?'2026-07-01':'2026-06-30')+'T'+clock+':00+07:00';
     time.textContent=(next?'1 Jul':'30 Jun')+' · '+clock;
-    amount.textContent='THB '+Math.floor(row.amount/100).toLocaleString('en-US')+'.'+String(row.amount%100).padStart(2,'0');
+    amount.textContent=money(row.amount);
     label.append(ref,time);line.append(label,amount);
     return line;
   }
@@ -42,19 +48,33 @@
     if(!button)return;
     const box=button.closest('.a17'), get=selector=>box.querySelector(selector);
     const proof=get('.a17-proof'),detail=get('.a17-detail'),toggle=get('.a17-day');
-    const revealing=button===proof&&detail.hidden;
+    const adjust=button.hasAttribute('data-delta'), changeDay=button===toggle;
+    const revealing=adjust||(button===proof&&detail.hidden);
     proof.setAttribute('aria-expanded',String(revealing));
     proof.textContent=revealing?'Hide evidence':'Review evidence';
     detail.hidden=!revealing;
     if(button===proof&&!revealing)return;
-    const previous=box.dataset.scenario;
-    const key=button===toggle||button===proof?previous:button.dataset.case||'cutoff';
-    const extended=button===toggle?box.dataset.extended!=='true':
-      button===proof?box.dataset.extended==='true':key==='duplicate'||key==='missing';
-    const rows=samples[key].filter(row=>extended||row.minute<day);
+    const key=changeDay||revealing?box.dataset.scenario:button.dataset.case||'cutoff';
+    const extended=changeDay?box.dataset.extended!=='true':
+      revealing?box.dataset.extended==='true':key==='duplicate'||key==='missing';
+    // Carry the edited transfer across day filters. Each new case starts clean.
+    const delta=adjust?Number(button.dataset.delta):
+      changeDay||revealing?Number(box.dataset.adjustment||0):0;
+    box.dataset.adjustment=String(delta);
+    const rows=samples[key].filter(row=>extended||row.minute<day)
+      .map(row=>({...row,amount:row.amount+delta}));
     const [state,title,summary,reason,end]=assess(rows,extended);
-    detail.textContent=reason;
-    if(button===proof)return;
+    get('.a17-reason').textContent=reason;
+    const canAdjust=rows.length===1&&rows[0].ref===order.ref;
+    get('.a17-compare').hidden=!canAdjust;
+    if(canAdjust){
+      get('.a17-receipt output').textContent=money(rows[0].amount);
+      for(const b of box.querySelectorAll('[data-delta]'))b.setAttribute('aria-pressed',String(Number(b.dataset.delta)===delta));
+    }
+    if(button===proof){
+      detail.scrollIntoView({block:'nearest',behavior:motionOff()?'instant':'smooth'});
+      return;
+    }
     box.dataset.scenario=key;
     box.dataset.extended=String(extended);
     box.dataset.outcome=state;

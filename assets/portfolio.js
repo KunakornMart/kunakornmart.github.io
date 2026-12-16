@@ -224,7 +224,7 @@ theme.addEventListener('click', () => {
 reflectTheme();
 // Stable lab keys double as shareable deep links. Keep the simulations out of the initial download.
 const labIndex={
-  robot:['Robot lab','arm','Move three joints or miss a pick.','robotics joints conveyor แขนกล'],
+  robot:['Robot lab','arm','Record poses and replay a path.','robotics joints conveyor แขนกล'],
   reconciliation:['Payment review','compare','Can a payment turn up after midnight?','reconciliation payments กระทบยอด'],
   agents:['Agent lab','agents','Resolve conflicting payment evidence.','multi agent reasoning agentic'],
   rag:['RAG lab','lookup','Remove the source. Can you still answer?','manuals retrieval document search'],
@@ -1211,7 +1211,18 @@ function refreshReading() {
   careerBounds = null;
   trackReading();
 }
-addEventListener('resize',refreshReading);
+// A mobile address bar can resize the viewport on every scroll frame.
+// Layout observers handle real geometry changes, including dynamic-height units.
+function onWidthChange(fn){
+  let width=innerWidth;
+  addEventListener('resize',()=>{
+    if(width===innerWidth && 'ResizeObserver' in window)return;
+    width=innerWidth;
+    fn();
+  },{passive:true});
+}
+addEventListener('resize',trackReading,{passive:true});
+onWidthChange(refreshReading);
 if ('ResizeObserver' in window) {
   const observer = new ResizeObserver(refreshReading);
   for (const el of [document.body, ...careers]) observer.observe(el);
@@ -1553,12 +1564,11 @@ function startStudio() {
   // A timer and a compositor progress ring advance stills. Only an explicit
   // scene selection, viewer or Play can opt into a rendered frame sequence.
   const tour=$('#tour'), arc=$('#arc-time');
-  let cycling=!slow, pointing=false, tourTimer=0, arcProgress;
+  let cycling=!slow, pointing=false, tourTimer=0;
   function resetTime(){
     clearTimeout(tourTimer);
     tourTimer=0;
-    arcProgress?.cancel();
-    arcProgress=null;
+    arc.classList.remove('counting');
   }
   function tourState(){
     const active=cycling && playing && !failure;
@@ -1569,7 +1579,9 @@ function startStudio() {
     if(!active||!visible()||viewer.open||pointing){resetTime();return}
     if(tourTimer)return;
     const duration=6400;
-    arcProgress=arc.animate?.([{strokeDashoffset:'100'},{strokeDashoffset:'0'}],{duration,fill:'forwards'});
+    arc.style.setProperty('--half-tour',duration/2+'ms');
+    arc.replaceChildren(document.createElement('i'),document.createElement('i'));
+    arc.classList.add('counting');
     tourTimer=setTimeout(()=>{
       resetTime();
       if(visible()&&cycling&&playing&&!viewer.open&&!pointing)choose(sequence[(sequence.indexOf(key)+1)%sequence.length]);
@@ -1696,16 +1708,16 @@ function startStudio() {
     cancelBlend();
     if(!reuse){
       const source=wrap.hidden?model:wrap;
-      const style=getComputedStyle(source);
+      const {left,top,width:sw,height:sh,filter,backgroundImage}=getComputedStyle(source);
       const width=studio.clientWidth || 1, height=studio.clientHeight || 1;
-      ghost.style.left=parseFloat(style.left)/width*100+'%';
-      ghost.style.top=parseFloat(style.top)/height*100+'%';
-      ghost.style.width=parseFloat(style.width)/width*100+'%';
-      ghost.style.height=parseFloat(style.height)/height*100+'%';
-      ghost.style.filter=style.filter;
+      ghost.style.left=parseFloat(left)/width*100+'%';
+      ghost.style.top=parseFloat(top)/height*100+'%';
+      ghost.style.width=parseFloat(sw)/width*100+'%';
+      ghost.style.height=parseFloat(sh)/height*100+'%';
+      ghost.style.filter=filter;
       if(wrap.hidden){
         ghost.width=ghost.height=1;
-        ghost.style.backgroundImage=style.backgroundImage;
+        ghost.style.backgroundImage=backgroundImage;
       }else{
         ghost.style.backgroundImage='';
         ghost.width=canvas.width;
@@ -1968,7 +1980,10 @@ function startStudio() {
     model.setAttribute('aria-label',described[name]);
     status.textContent=described[name];
     model.hidden=false;wrap.hidden=true;
-    choices.forEach(item => item.setAttribute('aria-pressed', String(item.dataset.scene===name)));
+    for(const item of choices){
+      const value=String(item.dataset.scene===name);
+      if(item.getAttribute('aria-pressed')!==value)item.setAttribute('aria-pressed',value);
+    }
     if(!ghost.hidden && stills[name])getPoster().then(
       ()=>{if(own===serial)revealScene();},
       ()=>{if(own===serial && !transitions.length)finishBlend();}
@@ -2075,7 +2090,9 @@ function startStudio() {
       if(seekFrame){cancelAnimationFrame(seekFrame);seek();}
       showPosition(requested);
     }
-    if (tap) togglePlay(); else sync();
+    if(!tap)sync();
+    else if(!intent&&!viewer.open)selectScene(key);
+    else togglePlay();
   }
   for (const type of ['pointerup','pointercancel','lostpointercapture']) studio.addEventListener(type,release);
   function visibilityChanged() {
@@ -2621,7 +2638,7 @@ studySheet.addEventListener('click',e=>{
         seen.delete(c);
         continue;
       }
-      if(repaint||!seen.has(c))paint(c);
+      if((repaint||!seen.has(c))&&(c===bench||motionOff()||performance.now()>=fastUntil))paint(c);
       seen.add(c);
     }
     if(!seen.size||motionOff()){
@@ -2730,7 +2747,7 @@ studySheet.addEventListener('click',e=>{
     for(const [key,[title,icon,summary,terms]] of Object.entries(labIndex)){
       if(key!=='robot'&&key!=='reconciliation')add('Simulations',title,summary,icon,$('#labs-list [data-lab="'+key+'"]'),terms);
     }
-    add('Simulations','Robot lab','Pick and place · conveyor','arm',$('.hero .rig-entry'),'robotics blueprint gripper simulation แขนกล หุ่นยนต์');
+    add('Simulations','Robot lab','Pick and place · teach a path','arm',$('.hero .rig-entry'),'robotics blueprint gripper simulation joints record poses replay แขนกล หุ่นยนต์');
     for(const button of $$('.choices button')){
       add('3D scenes','Inspect '+button.getAttribute('aria-label'),'2× detail view','scan',button,'3D zoom lens ขยาย โมเดล '+button.title);
     }
@@ -3046,6 +3063,7 @@ studySheet.addEventListener('click',e=>{
   const hero=$('.hero'), stage=$('.visual'), canvas=$('.fibres canvas'), ink=canvas.getContext('2d');
   if(!ink)return;
   const span=canvas.parentElement, box=span.parentElement;
+  const lights=new Map();
   let last='', frame=0;
   const observed='IntersectionObserver' in window;
   let nearby=!observed||(!scrollY&&(!location.hash||location.hash==='#top'));
@@ -3055,7 +3073,7 @@ studySheet.addEventListener('click',e=>{
     const w=root.clientWidth, h=hero.clientHeight, day=root.dataset.theme==='light';
     const phone=matchMedia('(max-width:760px)').matches;
     const ch=phone?Math.min(h,Math.round(stage.offsetHeight+95)):h;
-    const dpr=Math.min(devicePixelRatio||1,phone?2:1.5,Math.sqrt(1800000/(w*ch)));
+    const dpr=Math.min(devicePixelRatio||1,1.5,Math.sqrt(1800000/(w*ch)));
     const stamp=[w,h,ch,dpr,day,phone].join(',');
     if(!ch||!w||stamp===last)return;
     last=stamp;
@@ -3078,7 +3096,10 @@ studySheet.addEventListener('click',e=>{
       return [t*w,ch*(centre+depth+Math.sin(13*x+f)*.017)];
     };
     const loops=phone?36:52, steps=phone?72:128;
+    for(const anim of lights.values())anim.cancel();
+    lights.clear();
     const motes=document.createDocumentFragment();
+    const moving=!navigator.connection?.saveData && 'animate' in Element.prototype;
     for(let n=-4;n<=loops;n++){
       const a=n<0?0:(n/loops*2-1);
       const v=n<0?[-.2,.55,.01,-.03][n+4]:a+.032*random();
@@ -3087,24 +3108,31 @@ studySheet.addEventListener('click',e=>{
       const fleck=n>0&&n%8===0;
       const width=n<0?[.165,.093,.048,.02][n+4]*ch:spine?1.2:random()*.47+.35;
       ink.beginPath();
-      const move=n>0&&(n%7===0||n===5);
-      let path='';
+      const move=moving&&n>0&&(n%(phone?14:7)===0||n===5);
       for(let i=0;i<=steps;i++){
         const [x,y]=points(i/steps,v);
         if(!i)ink.moveTo(x,y);else ink.lineTo(x,y);
-        if(move)path+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);
       }
       ink.setLineDash(fleck?[1.2,4]:[]);
       ink.lineWidth=width;
       ink.globalAlpha=(day?.65:1)*(n<0?[.06,.075,.105,.12][n+4]:spine?.72:amber?.55:fleck?.62:(.14+random()*.29)*(1-.69*a*a));
       ink.strokeStyle=n<0?haze:amber?gold:spine||fleck?silver:blue;
       ink.stroke();
-      if(move && window.CSS && CSS.supports('offset-path','path("M0 0L1 1")')){
+      if(move){
+        // Sample the same curve once, then let the compositor move the light.
         const light=document.createElement('b');
-        light.style.offsetPath='path("'+path+'")';
-        light.style.setProperty('--period',((phone?4:6)+4*random())+'s');
-        light.style.setProperty('--start-time',(-9*random())+'s');
-        light.style.setProperty('--start',phone?'0%':'50%');
+        const frames=Array.from({length:33},(_,index)=>{
+          const p=index/32, t=phone?p:.5+p/2;
+          const [x,y]=points(t,v), [x1,y1]=points(t+.001,v);
+          const angle=Math.atan2(y1-y,x1-x);
+          return {transform:'translate3d('+x.toFixed(1)+'px,'+y.toFixed(1)+'px,0) rotate('+angle.toFixed(3)+'rad)',
+            opacity:Math.min(.94,p*8,(1-p)*6)};
+        });
+        const anim=light.animate(frames,{
+          duration:((phone?4:6)+4*random())*1000,delay:-9000*random(),iterations:Infinity
+        });
+        anim.pause();
+        lights.set(light,anim);
         motes.append(light);
       }
     }
@@ -3120,20 +3148,31 @@ studySheet.addEventListener('click',e=>{
     ink.globalCompositeOperation='destination-in';ink.fillStyle=mask;ink.fillRect(0,0,w,ch);
     ink.globalCompositeOperation='source-over';
     span.replaceChildren(canvas,motes);
+    syncLights();
+    box.classList.add('drawn');
+  }
+  function syncLights(){
+    const running=box.classList.contains('live')&&!motionOff()&&!document.hidden&&!$('dialog[open]');
+    for(const [el,anim] of lights){
+      if(running)anim.play();else anim.pause();
+      el.hidden=!running;
+    }
   }
   const resize=()=>{if(nearby&&!frame)frame=requestAnimationFrame(render)};
   if(observed){
     // Prepare just above the fold, including on a return from a deep link.
     observeLatest(e=>{nearby=e.isIntersecting;resize()},{rootMargin:'160px 0px'}).observe(hero);
     if(!navigator.connection?.saveData){
-      observeLatest(e=>box.classList.toggle('live',e.isIntersecting)).observe(box);
+      observeLatest(e=>{box.classList.toggle('live',e.isIntersecting);syncLights()}).observe(box);
     }
   }
   if('ResizeObserver' in window)new ResizeObserver(resize).observe(hero);
-  const watch=new MutationObserver(resize);
+  const watch=new MutationObserver(()=>{syncLights();resize()});
   watch.observe(root,{attributes:true,attributeFilter:['data-theme']});
   for(const d of $$('dialog'))watch.observe(d,{attributes:true,attributeFilter:['open']});
-  document.addEventListener('visibilitychange',resize);
+  document.addEventListener('visibilitychange',()=>{syncLights();resize()});
+  addEventListener('mart-toggle',syncLights);
+  gentle.addEventListener('change',syncLights);
   addEventListener('resize',resize,{passive:true});
   resize();
 })();
@@ -3145,17 +3184,21 @@ studySheet.addEventListener('click',e=>{
   bar.append(mark);
   const align=slide=>{
     const button=$('[aria-pressed=true]',bar);
-    if(!button||!button.offsetWidth)return;
+    if(!button)return;
+    const {offsetWidth:w,offsetHeight:h,offsetLeft:x,offsetTop:y}=button;
+    if(!w)return;
     mark.classList.toggle('glide',slide&&!motionOff());
-    mark.style.width=button.offsetWidth+'px';
-    mark.style.height=button.offsetHeight+'px';
-    mark.style.transform='translate3d('+button.offsetLeft+'px,'+button.offsetTop+'px,0)';
+    mark.style.width=w+'px';
+    mark.style.height=h+'px';
+    mark.style.transform='translate3d('+x+'px,'+y+'px,0)';
     bar.classList.add('with-selector');
   };
   new MutationObserver(()=>align(true)).observe(bar,{attributes:true,subtree:true,attributeFilter:['aria-pressed']});
   if('ResizeObserver' in window)new ResizeObserver(()=>align(false)).observe(bar);
-  else addEventListener('resize',()=>align(false));
-  requestAnimationFrame(()=>align(false));
+  else{
+    addEventListener('resize',()=>align(false));
+    requestAnimationFrame(()=>align(false));
+  }
 })();
 
 // A quiet position rail on wide screens. On phones, scroll back a little to bring
@@ -3251,7 +3294,7 @@ studySheet.addEventListener('click',e=>{
   }));
   compact.addEventListener('change',()=>{expand(false);show(false);previous=scrollY;measure()});
   scrollViews.push(update);
-  addEventListener('resize',measure,{passive:true});
+  onWidthChange(measure);
   if('ResizeObserver' in window){
     const observer=new ResizeObserver(measure);
     sections.forEach(s=>observer.observe(s));
@@ -3293,7 +3336,7 @@ studySheet.addEventListener('click',e=>{
   }else visible=true;
   if('ResizeObserver' in window)new ResizeObserver(refresh).observe(document.body);
   scrollViews.push(draw);
-  addEventListener('resize',refresh,{passive:true});
+  onWidthChange(refresh);
   single.addEventListener('change',refresh);
   queue();
 })();
@@ -3419,6 +3462,7 @@ studySheet.addEventListener('click',e=>{
     }
   }
   function resize(){
+    if(!visible||document.hidden)return;
     const size=Math.round(board.clientWidth*Math.min(2,devicePixelRatio||1));
     if(size&&board.width!==size){board.width=size;board.height=Math.round(size/1.5)}
     if(visible)paint();
@@ -3433,7 +3477,7 @@ studySheet.addEventListener('click',e=>{
   }
   function sync(){
     cancelAnimationFrame(ticking);last=0;
-    if(visible&&!document.hidden)paint();
+    if(visible&&!document.hidden)resize();
     if(canRun())ticking=requestAnimationFrame(tick);
   }
   if('ResizeObserver' in window)new ResizeObserver(resize).observe(board);
@@ -3450,7 +3494,7 @@ studySheet.addEventListener('click',e=>{
   const watch=new MutationObserver(sync);
   watch.observe(root,{attributes:true,attributeFilter:['data-theme']});
   for(const dlg of $$('dialog'))watch.observe(dlg,{attributes:true,attributeFilter:['open']});
-  resize();sync();
+  sync();
 })();
 // One collection, two layouts. Switching does not clone the animations, links or search state.
 ;(()=>{
@@ -3793,7 +3837,7 @@ const openDetail=startStudio();
     try{
       if(!start){
         loading=true;
-        const {mount}=await import('./robot.js?v=7baa46ac7');
+        const {mount}=await import('./robot.js?v=2dbe2f290');
         if(!robotLab.open)return;
         start=mount(robotLab,motionOff);
       }
@@ -3805,9 +3849,9 @@ const openDetail=startStudio();
       $('#rig-body').replaceChildren(message);
     }finally{loading=false}
   }).observe(robotLab,{attributeFilter:['open']});
-  function enter(){
+  function enter(hash='#robot-lab'){
     openSheet(robotLab,launch);
-    history.replaceState(history.state,'','#robot-lab');
+    history.replaceState(history.state,'',hash);
   }
   launch.addEventListener('click',e=>{
     if(!plainActivation(e))return;
@@ -3815,13 +3859,14 @@ const openDetail=startStudio();
     enter();
   });
   function fromLink(){
-    if(location.hash!=='#robot-lab'||$('dialog[open]'))return;
+    const hash=location.hash;
+    if((hash!=='#robot-lab'&&!hash.startsWith('#robot-lab?path='))||$('dialog[open]'))return;
     if(history.state?.sheet===robotLab.id){
       lastSheetTrigger=launch;
       robotLab.showModal();
     }else{
       history.replaceState(null,'',location.pathname+location.search);
-      enter();
+      enter(hash);
     }
   }
   addEventListener('hashchange',fromLink);
@@ -3869,7 +3914,7 @@ const openDetail=startStudio();
   for(const modal of [robotLab,experiment]){
     $('.lab-share',modal).addEventListener('click',e=>{
       const url=new URL(location.hash,$('link[rel=canonical]').href);
-      copyText(url.href,'Lab link copied',e.currentTarget);
+      copyText(url.href,location.hash.startsWith('#robot-lab?path=')?'Path link copied':'Lab link copied',e.currentTarget);
     });
     modal.addEventListener('close',()=>{
       if(copyRequest?.area===modal)clearCopy();
@@ -3920,16 +3965,21 @@ const openDetail=startStudio();
   function route(){
     if(!valid()||$('dialog[open]'))return;
     const key=getLab();
+    // A shared link has no visible opener. Place the matching lab behind
+    // the dialog so a visitor can close it and immediately try another.
+    const origin=$('#labs-list [data-lab="'+key+'"]');
     if(history.state?.sheet===experiment.id){
       lastSheetTrigger=$('#mode-labs');
       experiment.showModal();
     }else{
-      history.replaceState(null,'','#studio');
-      launch(key,$('#mode-labs'));
+      $('#mode-labs').click();
+      origin.scrollIntoView({block:'center',behavior:'instant'});
+      launch(key,origin);
     }
   }
   addEventListener('hashchange',route);
-  route();
+  // The studio creates the controls synchronously in the next block.
+  queueMicrotask(route);
 })();
 
 // The skills map always works from the keyboard. Load its renderer only near the viewport.
@@ -4001,14 +4051,21 @@ const openDetail=startStudio();
     }
   }
   tabs.forEach(b=>b.onclick=()=>view(b));
-  // Keep links shareable without adding a browser history entry per switch.
-  $('.work-tabs').addEventListener('click',e=>{
-    const tab=e.target.closest('button');
-    if(!tab||!e.isTrusted||$('dialog[open]'))return;
-    const section=tab.id==='mode-map'?'studio':tab.id.slice(5);
-    history.replaceState(null,'','#'+section);
-  });
   const paths=$$('#path-list button');
+  const layerKeys=layers.map(([name])=>'#studio-'+name.toLowerCase());
+  function studioFragment(tab){
+    if(tab.id==='mode-labs')return '#labs';
+    if(tab.id==='mode-map')return active===0?'#studio':layerKeys[active];
+    const path=paths.find(b=>b.getAttribute('aria-pressed')==='true');
+    return !path||path===paths[0]?'#paths':'#paths-'+path.dataset.route;
+  }
+  // Finder launches use the same buttons. Record the selection, without one
+  // extra Back step for every change of a tab, system or guided path.
+  area.addEventListener('click',e=>{
+    if(!e.target.closest('.work-tabs button,[data-route],[data-layer]')||$('dialog[open]'))return;
+    const hash=studioFragment(tabs.find(b=>b.getAttribute('aria-pressed')==='true'));
+    if(location.hash!==hash)history.replaceState(null,'',hash);
+  });
   let guide;
   async function route(button){
     if($('#work-paths').hidden)view($('#mode-paths'));
@@ -4074,10 +4131,22 @@ const openDetail=startStudio();
   },true);
   function restore(){
     const id=location.hash;
-    if((id==='#labs'||id==='#paths')&&$('#work-'+id.slice(1)).hidden){
-      $('#mode-'+id.slice(1)).click();
-      bringIntoView(area);
-    }
+    const path=id==='#paths'?paths[0]:paths.find(b=>'#paths-'+b.dataset.route===id);
+    const index=id==='#studio'?0:layerKeys.indexOf(id);
+    // Keep the original button in the DOM when a dialog is dismissed.
+    // Re-rendering the same path or layer would drop focus on Back.
+    if(path){
+      if(!$('#work-paths').hidden&&path.getAttribute('aria-pressed')==='true')return;
+      route(path);
+    }else if(id==='#labs'){
+      if(!$('#work-labs').hidden)return;
+      view($('#mode-labs'));
+    }else if(index>=0){
+      if(!$('#work-map').hidden&&index===active)return;
+      if($('#work-map').hidden)view($('#mode-map'));
+      if(index!==active)select(index,false);
+    }else return;
+    bringIntoView(area);
   }
   addEventListener('hashchange',restore);
   restore();
