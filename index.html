@@ -39,7 +39,7 @@ try {
   if (localStorage.getItem('mart-theme') === 'light') document.documentElement.dataset.theme = 'light';
 } catch {}
 </script>
-<link rel="stylesheet" href="assets/portfolio.css?v=cc2032364">
+<link rel="stylesheet" href="assets/portfolio.css?v=ab0e1982a">
 <!--
 Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)
 Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)
@@ -68,7 +68,7 @@ try {
  }
 } catch {}
 </script>
-<script defer src="assets/portfolio.js?v=5f0ce70dc" onerror="document.documentElement.classList.remove('boot')"></script>
+<script defer src="assets/portfolio.js?v=630233b08" onerror="document.documentElement.classList.remove('boot')"></script>
 <script defer src="assets/cases.js?v=aeae15ea4"></script>
 </head>
 <body id="top">
@@ -247,22 +247,23 @@ try {
     </div>
 
     <div class="location"><svg class="icon pin" viewBox="0 0 24 24" aria-hidden="true"><use href="#pin"/></svg> Bangkok<span class="timebox" hidden><time id="bkk"></time> ICT</span></div>
-    <span class="stage-caption" aria-hidden="true"><span class="stage-number">01</span><span class="stage-label">Robotics</span></span>
    </div>
-   <button class="icon-button js-only" id="enlarge" type="button" aria-label="Explore 3D scene" title="Explore 3D scene"><span>Explore 3D</span><svg class="icon expand" viewBox="0 0 24 24" aria-hidden="true"><use href="#expand"/></svg></button>
+   <div class="leader js-only">
+    <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><path/></svg>
+    <button id="inspect-point" type="button" aria-haspopup="dialog" aria-controls="viewer">
+     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#plus"/></svg><span>Gripper</span>
+    </button>
+   </div>
    <figcaption class="dock" hidden>
-    <div class="choices" role="group" aria-label="Choose a 3D scene">
-     <button type="button" data-scene="arm" aria-pressed="true" aria-label="Robotics" title="Automation"><svg class="icon arm" viewBox="0 0 24 24" aria-hidden="true"><use href="#arm"/></svg><span>Robotics</span></button>
-     <button type="button" data-scene="core" aria-pressed="false" aria-label="AI compute" title="AI engineering"><svg class="icon chip" viewBox="0 0 24 24" aria-hidden="true"><use href="#chip"/></svg><span>AI compute</span></button>
-     <button type="button" data-scene="agents" aria-pressed="false" aria-label="AI agents" title="AI agents"><svg class="icon nodes" viewBox="0 0 24 24" aria-hidden="true"><use href="#nodes"/></svg><span>Agents</span></button>
-     <button type="button" data-scene="stack" aria-pressed="false" aria-label="Servers" title="Web apps and servers"><svg class="icon server" viewBox="0 0 24 24" aria-hidden="true"><use href="#server"/></svg><span>Servers</span></button>
-     <button type="button" data-scene="brew" aria-pressed="false" aria-label="Brewery" title="Brewery production line"><svg class="icon factory" viewBox="0 0 24 24" aria-hidden="true"><use href="#factory"/></svg><span>Brewery</span></button>
-     <button type="button" data-scene="iot" aria-pressed="false" aria-label="Industrial IoT" title="Industrial IoT"><svg class="icon iot" viewBox="0 0 24 24" aria-hidden="true"><use href="#iot"/></svg><span>IoT</span></button>
-     <button type="button" data-scene="vision" aria-pressed="false" aria-label="CCTV" title="CCTV concept"><svg class="icon camera" viewBox="0 0 24 24" aria-hidden="true"><use href="#camera"/></svg><span>CCTV</span></button>
-     <button type="button" data-scene="ledger" aria-pressed="false" aria-label="Payment review" title="Payment review"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v13H3zM3 11h18M7 15h3M7 4h10"/></svg><span>Payments</span></button>
-     <button type="button" data-scene="workspace" aria-pressed="false" aria-label="Web apps" title="Web apps"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM3 9h18M7 6.5h.1M9 12l-2 2 2 2M15 12l2 2-2 2"/></svg><span>Web apps</span></button>
+    <div class="shuttle">
+     <button id="scene-prev" type="button" aria-label="Previous scene"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+     <button id="scene-picker" type="button" aria-haspopup="dialog" aria-controls="scene-gallery" aria-expanded="false" title="Choose a 3D scene">
+      <svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><use href="#grid"/></svg><span class="stage-label">Robotics</span> <span class="stage-number">01</span>
+     </button>
+     <button id="scene-next" type="button" aria-label="Next scene"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
     </div>
     <button type="button" id="motion-toggle" class="icon-button" aria-label="Pause animation"><svg class="icon pause" viewBox="0 0 24 24" aria-hidden="true"><use href="#pause"/></svg><svg class="icon run" viewBox="0 0 24 24" aria-hidden="true"><use href="#run"/></svg></button>
+    <button class="icon-button js-only" id="enlarge" type="button" aria-label="Explore 3D scene" title="Explore 3D scene"><span>Explore 3D</span><svg class="icon expand" viewBox="0 0 24 24" aria-hidden="true"><use href="#expand"/></svg></button>
    </figcaption>
    <span class="sr-only" role="status" id="scene-status"></span>
   </figure>
@@ -473,7 +474,20 @@ try {
     <div id="work-notes" aria-live="polite"></div>
    </div>
   </div>
-  <div id="work-labs" hidden><div id="labs-list"></div></div>
+  <div id="work-labs" hidden>
+   <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <defs>
+     <linearGradient id="lab-metal" x2="40%" y2="100%">
+      <stop stop-color="#d4efff"/><stop offset=".25" stop-color="#77bbff"/>
+      <stop offset=".68" stop-color="#347aff"/><stop offset="1" stop-color="#123c82"/>
+     </linearGradient>
+     <linearGradient id="lab-brass" x2="55%" y2="100%">
+      <stop stop-color="#fff8cf"/><stop offset=".56" stop-color="#ffd27c"/><stop offset="1" stop-color="#db8732"/>
+     </linearGradient>
+    </defs>
+   </svg>
+   <div id="labs-list"></div>
+  </div>
   <div id="work-paths" hidden>
    <div id="path-list" role="group" aria-label="Guided paths">
     <button data-route="ai" data-terms="show AI projects llms">AI Engineering</button>
@@ -1660,8 +1674,25 @@ try {
   </div>
  </div>
 </dialog>
+<dialog id="scene-gallery" aria-labelledby="gallery-title">
+ <div class="gallery-bar"><h2 id="gallery-title">3D scenes</h2>
+  <button id="gallery-close" class="icon-button" aria-label="Close scene gallery"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><use href="#x"/></svg></button>
+ </div>
+    <div class="choices" role="group" aria-label="Choose a 3D scene">
+     <button type="button" data-scene="arm" aria-pressed="true" aria-label="Robotics" title="Automation"><svg class="icon arm" viewBox="0 0 24 24" aria-hidden="true"><use href="#arm"/></svg><span>Robotics</span></button>
+     <button type="button" data-scene="core" aria-pressed="false" aria-label="AI compute" title="AI engineering"><svg class="icon chip" viewBox="0 0 24 24" aria-hidden="true"><use href="#chip"/></svg><span>AI compute</span></button>
+     <button type="button" data-scene="agents" aria-pressed="false" aria-label="AI agents" title="AI agents"><svg class="icon nodes" viewBox="0 0 24 24" aria-hidden="true"><use href="#nodes"/></svg><span>Agents</span></button>
+     <button type="button" data-scene="stack" aria-pressed="false" aria-label="Servers" title="Web apps and servers"><svg class="icon server" viewBox="0 0 24 24" aria-hidden="true"><use href="#server"/></svg><span>Servers</span></button>
+     <button type="button" data-scene="brew" aria-pressed="false" aria-label="Brewery" title="Brewery production line"><svg class="icon factory" viewBox="0 0 24 24" aria-hidden="true"><use href="#factory"/></svg><span>Brewery</span></button>
+     <button type="button" data-scene="iot" aria-pressed="false" aria-label="Industrial IoT" title="Industrial IoT"><svg class="icon iot" viewBox="0 0 24 24" aria-hidden="true"><use href="#iot"/></svg><span>IoT</span></button>
+     <button type="button" data-scene="vision" aria-pressed="false" aria-label="CCTV" title="CCTV concept"><svg class="icon camera" viewBox="0 0 24 24" aria-hidden="true"><use href="#camera"/></svg><span>CCTV</span></button>
+     <button type="button" data-scene="ledger" aria-pressed="false" aria-label="Payments" title="Payment review"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v13H3zM3 11h18M7 15h3M7 4h10"/></svg><span>Payments</span></button>
+     <button type="button" data-scene="workspace" aria-pressed="false" aria-label="Web apps" title="Web apps"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM3 9h18M7 6.5h.1M9 12l-2 2 2 2M15 12l2 2-2 2"/></svg><span>Web apps</span></button>
+    </div>
+</dialog>
 <dialog id="viewer" aria-labelledby="scene-title">
- <div class="viewer-top"><span class="micro" id="scene-count"></span><button id="lens-toggle" type="button" aria-pressed="false" aria-label="Inspect details" title="Inspect details at 2×" aria-controls="lens-panel"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="m16 16 6 6M6.6 10h6.8"/><path class="plus" d="M10 6.6v6.8"/></svg><span>Inspect</span></button><button class="icon-button" id="exit-view" aria-label="Close 3D viewer" autofocus><svg class="icon x" viewBox="0 0 24 24" aria-hidden="true"><use href="#x"/></svg></button></div>
+ <div class="notice" role="status"></div>
+ <div class="viewer-top"><span class="micro" id="scene-count"></span><button id="lens-toggle" type="button" aria-pressed="false" aria-label="Inspect details" title="Inspect details at 2×" aria-controls="lens-panel"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="m16 16 6 6M6.6 10h6.8"/><path class="plus" d="M10 6.6v6.8"/></svg><span>Inspect</span></button><button type="button" class="icon-button" id="scene-share" aria-label="Copy detail link" title="Copy detail link"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><use href="#link"/></svg></button><button class="icon-button" id="exit-view" aria-label="Close 3D viewer" autofocus><svg class="icon x" viewBox="0 0 24 24" aria-hidden="true"><use href="#x"/></svg></button></div>
  <div class="viewer-body">
   <div class="scene-console">
     <div id="stage-slot"></div>

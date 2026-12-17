@@ -64,8 +64,18 @@ export function pose(angles=[]){
     grip:0,part:pickup.slice(),bits:[false,false,false]};
 }
 
-const maxPoses=5;
+const maxPoses=5, traceSteps=12;
+// Both examples stay in free pose with the jaws open. Each joint moves
+// through the same limits used by the sliders and shared links.
+export function pathExamples(){
+  return [
+    {name:'My path',poses:[]},
+    {name:'Sweep',poses:[[-4,48,67],[12,58,58],[31,60,56],[48,48,65]]},
+    {name:'Lift',poses:[[3,48,67],[3,65,54],[45,65,54],[45,48,67]]}
+  ];
+}
 const pathPrefix='#robot-lab?path=';
+const pathHash=points=>pathPrefix+points.map(p=>p.join(',')).join('~');
 // Only bounded integer joint positions are shareable. Never execute motion
 // from a URL. A visitor must explicitly play or step through a loaded path.
 export function decodePath(hash){
@@ -92,7 +102,7 @@ export function teachPath(saved){
     const a=points[i-1],b=points[i];
     times.push(times[i-1]+Math.max(750,travel(a,b)*34));
     // Cache the spatial path only when the recorded poses change.
-    for(let j=1;j<=12;j++)trace.push(pose(between(a,b,j/12)).tool);
+    for(let j=1;j<=traceSteps;j++)trace.push(pose(between(a,b,j/traceSteps)).tool);
   }
   const duration=times[times.length-1];
   function at(ms){
@@ -387,10 +397,27 @@ function renderer(canvas,plate){
       // Keep the path readable on a short phone display.
       const unit=limit(58*Math.min(2,devicePixelRatio||1)/sc,1,2.5);
       const dots=trace.map(P),r=.057*unit;
-      path(dots,'#001d34bb',.06*unit);
-      path(dots,cyan,.026*unit);
-      for(let i=0;i<dots.length;i+=12)disk(dots[i],r,r,0,'#081f37',goldInk,.023*unit);
-      disk(P(s.tool),.65*r,.65*r,0,'#fff');
+      // A second projection on the work surface separates lift from travel.
+      const floor=trace.map(([x,y])=>P([x,y,.43]));
+      c.setLineDash([.044,.049]);
+      path(floor,'#54cfff8c',.016*unit);
+      for(let i=0;i<dots.length;i+=traceSteps)line(floor[i],dots[i],'#86ceff98',.014*unit);
+      c.setLineDash([]);
+      path(dots,'#001d34c9',.073*unit);
+      path(dots,'#21dfff56',.064*unit);
+      path(dots,s.travelled>=0?'#9edaff8c':cyan,.025*unit);
+      if(s.travelled>0){
+        const passed=dots.slice(0,Math.floor(s.travelled)+1);
+        passed.push(P(s.tool));
+        path(passed,cyan,.035*unit);
+      }
+      for(let i=0;i<dots.length;i+=traceSteps){
+        disk(dots[i],r,r,0,'#081f37',goldInk,.02*unit);
+        disk(dots[i],.39*r,.39*r,0,goldInk);
+      }
+      const live=P(s.tool);
+      disk(live,r*1.89,r*1.89,0,'#41caff2a',cyan,.018*unit);
+      disk(live,.68*r,.68*r,0,'#fff','#1a426d',.012*unit);
     }
   };
 }
@@ -403,9 +430,14 @@ const notes=[
   ['Release','The bar has reached the tray. The jaws open and the grip signal drops.'],
   ['Cycle complete','One bar on the tray, nothing in the gripper. Both readings agree with the move.'],
   ['Pickup missed','The bar slipped past the jaws. With no grip signal, the arm stops before lifting.'],
-  ['Free pose','Record at least two poses.']
+  ['Teach a path','Record two poses or try a sample.']
 ];
 const icon=id=>'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#'+id+'"/></svg>';
+const marks=[
+  'M3 17V7h7v10h7V7h4',
+  'M2 17Q12 -1 22 17',
+  'M4 17V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9'
+];
 const markup=`
 <style>
 .rig-grid{display:grid;grid-template-columns:1.55fr 1fr;isolation:isolate}
@@ -413,7 +445,8 @@ const markup=`
 .rig-bay.drawing{background-color:#092755;background-image:linear-gradient(#67c9ff15 1px,transparent 1px),linear-gradient(90deg,#67c9ff15 1px,transparent 1px);background-size:22px 22px}
 .rig-bar,.rig-playback,.rig-grid button,.rig-tools{display:flex;align-items:center;justify-content:center}
 .rig-grid button{gap:.48rem;min-height:44px;font-weight:620;font-size:.9rem;line-height:1.3;border-radius:9px}
-.rig-grid button:active{opacity:.8}
+.rig-grid button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.rig-grid button:active{opacity:.8;transform:none}
 .rig-grid button .icon{width:1.12rem;height:1.12rem}
 .rig-bar{position:relative;justify-content:space-between;gap:4px;padding:1rem var(--pad) 0}
 .rig-bay :focus-visible{outline-color:#a8ceff}
@@ -550,10 +583,46 @@ const markup=`
 .rig-teach-meter{display:flex;align-items:center;gap:12px;min-height:38px;font:500 .76rem/1.2 var(--mono);color:var(--accent)}
 .rig-teach-meter i{flex:auto;height:4px;border-radius:3px;background:var(--line);overflow:hidden}
 .rig-teach-meter em{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--ok));transform-origin:left;transform:scaleX(0)}
-.rig-guide.teaching .rig-report{padding:.85rem 0;min-height:auto}
+.rig-guide.teaching .rig-report{padding:.69rem 0;min-height:auto}
 .rig-guide.teaching .rig-report h3{font-size:1.4rem;margin-bottom:.38rem}
 .rig-guide.teaching .rig-report p{font-size:.9rem;line-height:1.45}
-.rig-guide.teaching #rig-reset{margin-top:.42rem}
+.rig-library{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:4px;margin-top:.38rem}
+.rig-library button{
+ border-radius:0;border-bottom:2px solid var(--line);padding:0 .15rem;
+ color:var(--sub);font-size:.84rem;letter-spacing:-.01em;gap:.33rem
+}
+.rig-library svg{width:22px;flex:none;color:var(--accent);stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.rig-library svg circle{fill:var(--paper)}
+.rig-library button[aria-pressed=true]{color:var(--fg);border-color:var(--gold);background:linear-gradient(transparent 30%,var(--blueglow))}
+.rig-library button[aria-pressed=true] svg{color:var(--gold)}
+@media(hover:hover){
+ .rig-library button:not([aria-pressed=true]):hover{color:var(--accent);border-color:var(--accent)}
+}
+.rig-tools [aria-controls=rig-axes] svg{width:15px;stroke:var(--gold);stroke-width:1.8;fill:none;stroke-linejoin:round}
+@media(max-width:356px){.rig-tools [aria-controls=rig-axes] svg{display:none}}
+.rig-bottom{display:flex;gap:6px}
+.rig-guide.teaching .rig-bottom{margin-top:.42rem}
+.rig-guide.teaching #rig-reset,#rig-clear{flex:1;min-width:0;margin:0;font-size:.83rem}
+#rig-clear{color:var(--accent);border:1px solid var(--line)}
+#rig-clear:disabled{color:var(--muted);cursor:default}
+#rig-clear:not(:disabled):hover{background:var(--lift)}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.still) .rig-library button{transition:color .16s,border-color .16s}
+}
+@media(max-width:935px){
+ .rig-grid .rig-library button{font-size:.79rem;gap:.26rem}
+ .rig-library svg{width:18px}
+}
+@media(max-width:356px){
+ .rig-grid .rig-library button{font-size:.76rem;gap:.2rem}
+ .rig-library svg{width:16px}
+ .rig-guide.teaching #rig-reset,#rig-clear{font-size:.77rem}
+}
+@media(max-width:770px){
+ .rig-library{margin-top:0}
+ .rig-guide.teaching{padding-block:.43rem max(.58rem,env(safe-area-inset-bottom))}
+ .rig-grid.teaching .rig-figure{max-height:min(28dvh,315px);min-height:195px}
+}
 @media(max-width:935px){
  .rig-teach button{padding-inline:.14rem;font-size:.8rem}
  .rig-teach #rig-undo{min-width:46px}
@@ -602,7 +671,11 @@ const markup=`
   <div class="rig-guide">
    <div role="group" class="rig-tools" aria-label="Pickup scenario">
     <button aria-pressed="true">Normal</button><button aria-pressed="false">Missed pickup</button>
-    <button aria-pressed="false" aria-controls="rig-axes">Joints</button>
+    <button aria-pressed="false" aria-controls="rig-axes"><svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="4" cy="15" r="2.5"/><circle cx="10" cy="5" r="2.5"/><circle cx="16" cy="11" r="2.5"/><path d="M5.3 13L8.7 7M11.8 6.8l2.5 2.5"/></svg>Joints</button>
+   </div>
+   <div class="rig-library" role="group" aria-label="Editable paths" hidden>
+    ${pathExamples().map(({name},i)=>`<button data-track="${i}" aria-pressed="${i===0}">
+     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${marks[i]}"/><circle cx="${[3,2,4][i]}" cy="17" r="1.65"/><circle cx="${[21,22,20][i]}" cy="${i?17:7}" r="1.65"/></svg>${name}</button>`).join('')}
    </div>
    <div class="rig-report" role="status" aria-atomic="true"><h3></h3><p></p></div>
    <div class="rig-monitor">
@@ -619,7 +692,10 @@ const markup=`
     </div>
     ${axes.map(([name,min,max,home])=>'<label><span>'+name+'</span><input type="range" id="rig-'+name.toLowerCase()+'" aria-label="'+name+' angle" min="'+min+'" max="'+max+'" value="'+home+'"><b aria-hidden="true"></b></label>').join('')}
    </div>
-   <button id="rig-reset">${icon('repeat')}<span>Start over</span></button>
+   <div class="rig-bottom">
+    <button id="rig-reset">${icon('repeat')}<span>Start over</span></button>
+    <button id="rig-clear" hidden>Clear path</button>
+   </div>
   </div>
  </div>`;
 
@@ -638,6 +714,9 @@ export function mount(lab,quiet){
     value:row.querySelector('b'),line:row.querySelector('line'),path:row.querySelector('path')
   }));
   let yaw=-26,pitch=25,miss=false,mode=0,t=0,playing=false;
+  // The normal view looks along the travel direction. Rotate the default
+  // view for taught paths, keeping any camera angle set by the visitor.
+  let adjusted=false;
   let manual=false,rate=1,spread=0,transition;
   let drag,frame=0,last=0,prior=-1,was=-1,action='',inView=true;
   const end=()=>miss?checkpoint:100;
@@ -655,7 +734,37 @@ export function mount(lab,quiet){
   };
   const record=node('#rig-record'),undo=node('#rig-undo'),replay=node('#rig-play-path');
   const progress=node('.rig-teach-meter em'),summary=node('.rig-teach-meter span');
-  const saved=[];
+  // Each tab keeps its own editable poses and the unsaved slider position.
+  // The public URL holds only the selected trajectory.
+  const tracks=pathExamples();
+  const tabs=[...lab.querySelectorAll('[data-track]')],clear=node('#rig-clear');
+  let current=0,saved=tracks[0].poses,backup;
+  function selectTrack(index){
+    if(index===current)return;
+    tracks[current].angles=angles();
+    current=index;
+    saved=tracks[current].poses;
+    tabs.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===current)));
+    showPose(tracks[current].angles||saved[0]||axes.map(a=>a[3]));
+    updatePath();
+  }
+  tabs.forEach((button,i)=>button.onclick=()=>selectTrack(i));
+  clear.onclick=()=>{
+    if(current){
+      tracks[current].edited=false;
+      saved=tracks[current].poses=pathExamples()[current].poses;
+      showPose(saved[0]);
+    }else if(backup){
+      const previous=backup;
+      backup=saved.length?saved:null;
+      saved=tracks[0].poses=previous;
+      showPose(saved[0]);
+    }else if(saved.length){
+      backup=saved;
+      saved=tracks[0].poses=[];
+    }
+    updatePath();
+  };
   let path,elapsed=0,started=null,step=-1,actual,origin,lead=0;
   function pathProgress(){
     progress.style.transform='scaleX('+((elapsed+lead)/(path.duration+lead))+')';
@@ -679,10 +788,16 @@ export function mount(lab,quiet){
     undo.disabled=active||!n;
     replay.disabled=!path;
     replay.textContent=quiet()?'Step':active?'Pause':complete?'Replay':canResume?'Resume':'Play path';
-    const description=active?'Watch the tool trace the path.':
+    clear.disabled=active||(!current&&!n&&!backup);
+    const buttonText=current?'Reset sample':backup?'Restore path':'Clear path';
+    if(clear.textContent!==buttonText)clear.textContent=buttonText;
+    const description=active?'Follow the bright dot on the path.':
       full?'Five poses saved. Undo to edit.':
       same&&n===1?'Move a joint and record again.':
-      n>=2?'The link above includes your poses.':notes[7][1];
+      current&&n>=2&&!tracks[current].edited?(current===1?'Sweep over the belt in an arc.':'Lift, swing level, then lower.'):
+      n>=2?'The link above includes your poses.':
+      current?'Record two poses or reset the sample.':
+      backup?'Restore before recording again.':notes[7][1];
     const output=node('.rig-report p');
     if(output.textContent!==description)output.textContent=description;
     const text=complete?'Path complete':step>=0&&quiet()?'Pose '+(step+1)+' of '+n:
@@ -702,7 +817,7 @@ export function mount(lab,quiet){
     const share=node('.lab-share');
     share.title=label;
     share.setAttribute('aria-label',label);
-    const hash=sharing?pathPrefix+saved.map(p=>p.join(',')).join('~'):'#robot-lab';
+    const hash=sharing?pathHash(saved):'#robot-lab';
     if(hash!==location.hash)history.replaceState(history.state,'',hash);
   }
   function updatePath(){
@@ -712,11 +827,14 @@ export function mount(lab,quiet){
   }
   record.onclick=()=>{
     if(!manual||record.disabled)return;
+    if(current)tracks[current].edited=true;
+    else backup=null;
     saved.push(angles());
     updatePath();
   };
   undo.onclick=()=>{
     if(!manual||undo.disabled)return;
+    tracks[current].edited=true;
     saved.pop();
     updatePath();
   };
@@ -776,8 +894,11 @@ export function mount(lab,quiet){
   function jump(time){
     pause();t=limit(time,0,end());queue();
   }
-  function view(x=-26,y=25){
-    yaw=limit(x,-43,26);pitch=limit(y,14,48);queue();
+  function view(x,y){
+    adjusted=x!==undefined;
+    yaw=adjusted?limit(x,-43,26):manual?22:-26;
+    pitch=adjusted?limit(y,14,48):25;
+    queue();
   }
   function resize(){
     const w=canvas.clientWidth,h=canvas.clientHeight;
@@ -810,6 +931,10 @@ export function mount(lab,quiet){
     }
     if(manual)instruct(now);
     const state=manual?pose(actual||angles()):sample(t,miss);
+    if(manual&&path&&elapsed>0){
+      const i=path.times.findIndex(ms=>ms>=elapsed);
+      state.travelled=traceSteps*(i-1+ease(elapsed,path.times[i-1],path.times[i]));
+    }
     draw(state,yaw,pitch,mode,spread,manual&&path?.trace);
     if(mode===1){
       const a=add(state.elbow,base,-1),b=add(state.wrist,state.elbow,-1);
@@ -887,9 +1012,11 @@ export function mount(lab,quiet){
     const resume=manual&&index===Number(miss);
     started=null;
     manual=index===2;
+    if(!adjusted)view();
     linkPath();
     node('.rig-guide').classList.toggle('teaching',manual);
     node('.rig-grid').classList.toggle('teaching',manual);
+    node('.rig-library').hidden=clear.hidden=!manual;
     node('.rig-axes').hidden=node('.rig-readout').hidden=!manual;
     node('.rig-monitor').hidden=node('.rig-playback').hidden=manual;
     if(!manual)miss=index===1;
@@ -952,7 +1079,13 @@ export function mount(lab,quiet){
     inView=true;drag=null;
     const poses=decodePath(location.hash);
     if(poses){
-      saved.splice(0,saved.length,...poses);
+      // A shared path opens in the custom editor, separate from either
+      // sample. Browser Forward preserves a sample already being edited.
+      if(pathHash(saved)!==location.hash){
+        if(current)selectTrack(0);
+        if(saved.length)backup=saved;
+        saved=tracks[0].poses=poses;
+      }
       path=teachPath(saved);
       scenario(2);
       stopPath();

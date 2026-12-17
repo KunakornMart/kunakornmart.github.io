@@ -48,7 +48,7 @@ const stops={
   ]
 };
 
-export function createInspection({studio,panel,source,motionOff}){
+export function createInspection({studio,panel,source,motionOff,locate}){
   const plane=document.createElement('div');
   plane.className='optic';
   plane.tabIndex=0;
@@ -114,6 +114,7 @@ export function createInspection({studio,panel,source,motionOff}){
     const [,tx,ty,text]=refs[index];
     for(const [i,b] of buttons.entries())b.setAttribute('aria-pressed',String(i===index));
     note.textContent=text;
+    locate(index);
     if(animate&&!motionOff())tween={x,y,tx,ty,start:performance.now()};
     else {tween=null;x=tx;y=ty}
     enqueue();
@@ -124,7 +125,7 @@ export function createInspection({studio,panel,source,motionOff}){
     x=clamp(u,0,1);y=clamp(v,0,1);
     for(const b of buttons)if(b.getAttribute('aria-pressed')==='true')b.setAttribute('aria-pressed','false');
     const hint='Move the lens over the illustration, or pick a detail above to jump to it.';
-    if(note.textContent!==hint)note.textContent=hint;
+    if(note.textContent!==hint){note.textContent=hint;locate(-1)}
     enqueue();
   }
   plane.addEventListener('pointerdown',e=>{
@@ -163,12 +164,12 @@ export function createInspection({studio,panel,source,motionOff}){
     glass.width=glass.height=1;
     image=box=drag=tween=null;
   }
-  async function show(name){
+  async function show(name,stop=0){
     clear();
     const id=revision;
     refs=stops[name];
     buttons.forEach((b,i)=>{b.textContent=refs[i][0]});
-    select(0,false);
+    select(stop,false);
     const result=await source(name);
     if(id!==revision)return;
     image=result;

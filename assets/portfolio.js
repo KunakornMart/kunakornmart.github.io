@@ -413,7 +413,10 @@ demoFilter.addEventListener('click',()=>category==='Demos'?showEveryProject():sh
 $('#demo-shortcut').addEventListener('click',event=>{
   if(plainActivation(event)){
     showDemos();
-    demoFilter.focus({preventScroll:true});
+    // Wait for the browser to finish moving focus to the #projects fragment.
+    requestAnimationFrame(()=>{
+      if(location.hash==='#projects'&&document.activeElement===document.body)demoFilter.focus({preventScroll:true});
+    });
   }
 });
 filters.forEach(button => button.addEventListener('click', () => {
@@ -590,7 +593,7 @@ function displayProject(entry, step=0) {
     // the return target, independent of the collection chosen in search.
     const source=history.state?.fromSearch;
     if(!source&&projectTrigger?.closest('.entry')&&!entry.hidden)projectSet=entries.filter(e=>!e.hidden);
-    else if(source ? source==='demos' : projectTrigger?.matches('.study-preview')||(!projectTrigger&&location.hash.startsWith('#demo-'))){
+    else if(source ? source==='demos' : projectTrigger?.hasAttribute('data-open-demo')||location.hash.startsWith('#demo-')){
       projectSet=$$('.study').map(card=>byID.get('p-'+card.dataset.example)).filter(item=>demoEntries.has(item));
       if(!projectSet.includes(entry))projectSet=[...demoEntries];
     }else projectSet=entries;
@@ -822,6 +825,15 @@ function followFragment() {
 }
 window.addEventListener('hashchange', followFragment);
 followFragment();
+// Loading a URL such as #p-flare can run native fragment focusing after
+// showModal(). Recover only a lost focus, never interrupt an active control.
+if(dialog.open)addEventListener('pageshow',()=>{
+  requestAnimationFrame(()=>{
+    if(dialog.open&&document.activeElement===document.body&&!$('dialog[open]:not(#project)')){
+      $('#close').focus({preventScroll:true});
+    }
+  });
+},{once:true});
 
 // These short examples use fixed, illustrative inputs. No requests leave the page.
 info.addEventListener('click', event => {
@@ -907,7 +919,7 @@ async function copyText(value, message, trigger) {
     field.inputMode='none';
     field.value=value;
     label.htmlFor=field.id='copy-value';
-    label.textContent=project?'Copy this project link manually':modal?'Copy this lab link manually':'Copy this email address manually';
+    label.textContent=trigger.id==='scene-share'?'Copy this detail link manually':project?'Copy this project link manually':modal?'Copy this lab link manually':'Copy this email address manually';
     const dismiss=document.createElement('button');
     dismiss.type='button';
     dismiss.textContent='Dismiss';
@@ -920,7 +932,7 @@ async function copyText(value, message, trigger) {
       if(event.key.startsWith('Arrow'))event.stopPropagation();
     });
     panel.append(label,field,dismiss);
-    if(modal)$(project?'.dialog-top':'.rig-head',area).append(panel);
+    if(modal)$(project?'.dialog-top':trigger.id==='scene-share'?'.viewer-top':'.rig-head',area).append(panel);
     else $('.address').after(panel);
     field.focus({preventScroll:true});
     field.select();
@@ -1299,6 +1311,13 @@ function startStudio() {
     vision:'A rotating CCTV camera. Concept for a planned computer vision pilot.'
   };
   const viewer=$('#viewer'), visual=$('.visual'), openView=$('#enlarge');
+  const feature=$('#inspect-point'), leader=feature.parentElement;
+  // Leader endpoints in percent of the stage, for the stationary pose only.
+  const callouts={
+    arm:['Gripper',37,33],core:['Silicon',50,37],agents:['Signal',91,49],
+    stack:['Switches',35,40],brew:['Bottles',39,62],iot:['Gauge',44,43],
+    vision:['Lens',37,38],ledger:['Order',33,45],workspace:['Queue',33,48]
+  };
   const overlays=$$('dialog').filter(box=>box!==viewer);
   const obscured=()=>document.hidden || overlays.some(box=>box.open);
   const related=$('#more-scene');
@@ -1317,7 +1336,15 @@ function startStudio() {
   function updateStory(name) {
     const [title,description,call,target]=details[name];
     const position=sequence.indexOf(name);
-    $('.stage-number').textContent=String(1+position).padStart(2,'0');
+    labelScene(name);
+    const [detail,x,y]=callouts[name];
+    $('span',feature).textContent=detail;
+    feature.setAttribute('aria-label','Inspect '+detail+' at 2×');
+    const right=x>80;
+    leader.classList.toggle('starboard',right);
+    leader.style.setProperty('--px',x+'%');
+    leader.style.setProperty('--py',y+'%');
+    $('path',leader).setAttribute('d',right?'M96 26H87L81 33V43L91 49':'M4 26H23L'+x+' '+y);
     // Use the nearest equivalent sector, including across the loop boundary.
     const turn=sequence.length, half=Math.floor(turn/2);
     dial+=((position-dial)%turn+turn+half)%turn-half;
@@ -1343,6 +1370,7 @@ function startStudio() {
   let tool,inspection=0;
   const inspecting=()=>viewer.classList.contains('inspecting');
   function releaseLens(){
+    clearDetailCopy();
     inspection++;
     tool?.clear();
     viewer.classList.remove('inspecting','optic-ready');
@@ -1351,9 +1379,42 @@ function startStudio() {
     panel.hidden=true;
     lensStatus.textContent='';
   }
-  function toggleLens(){
+  // Links encode only a named scene and one of its three authored stops.
+  // A freehand drag has no named stop. Do not share pointer coordinates.
+  const shareDetail=$('#scene-share');
+  const inspectionHash=(scene,stop)=>'#inspect-'+scene+'-'+(stop+1);
+  function clearDetailCopy(){
+    if(copyRequest?.area===viewer)clearCopy();
+  }
+  function locate(stop){
+    clearDetailCopy();
+    shareDetail.disabled=stop<0;
+    const state=history.state;
+    if(!viewer.open||state?.sheet!==viewer.id||!state.inspect||stop<0)return;
+    const url=state.shared?inspectionHash(key,stop):location.href;
+    if(state.stop!==stop||state.scene!==key||(state.shared&&url!==location.hash)){
+      history.replaceState({...state,scene:key,stop},'',url);
+    }
+  }
+  shareDetail.addEventListener('click',()=>{
+    const hash=inspectionHash(key,history.state?.stop??0);
+    copyText(new URL(hash,$('link[rel=canonical]').href).href,'Detail link copied',shareDetail);
+  });
+  function openSharedDetail(){
+    if(history.state?.sheet||$('dialog[open]'))return;
+    const match=/^#inspect-([a-z]+)-([123])$/.exec(location.hash);
+    if(!match||!sequence.includes(match[1]))return;
+    const state={sheet:viewer.id,scene:match[1],inspect:true,feature:true,shared:true,stop:Number(match[2])-1};
+    // Give direct visitors a local return point, also after a reload.
+    history.replaceState(null,'',location.pathname+location.search);
+    history.pushState(state,'',match[0]);
+    expand(feature,state);
+  }
+  function toggleLens(stop=0){
     if(history.state?.sheet===viewer.id){
-      history.replaceState({...history.state,inspect:!inspecting()},'',location.href);
+      const shared=history.state.shared&&!inspecting();
+      const url=history.state.shared&&!shared?location.pathname+location.search:location.href;
+      history.replaceState({...history.state,inspect:!inspecting(),shared,stop},'',url);
     }
     if(inspecting()){
       releaseLens();
@@ -1364,7 +1425,7 @@ function startStudio() {
       studio.setAttribute('inert','');
       inspect.setAttribute('aria-pressed','true');
       visibilityChanged();
-      inspectScene(key);
+      inspectScene(key,stop);
     }
     viewer.scrollTop=0;
   }
@@ -1387,18 +1448,19 @@ function startStudio() {
     neural(globe.getContext('2d'),0);
     return globe;
   }
-  async function inspectScene(name){
+  async function inspectScene(name,stop=0){
+    clearDetailCopy();
     const id=++inspection;
     viewer.classList.remove('optic-ready');
     lensStatus.textContent='Opening detail view…';
     try{
       if(!tool){
-        const {createInspection}=await import('./inspection.js?v=4f1714b90');
+        const {createInspection}=await import('./inspection.js?v=8a9cb3c7f');
         if(id!==inspection)return;
-        tool=createInspection({studio,panel,source,motionOff});
+        tool=createInspection({studio,panel,source,motionOff,locate});
       }
       panel.hidden=false;
-      await tool.show(name);
+      await tool.show(name,stop);
       if(id!==inspection)return;
       lensStatus.textContent='';
       viewer.classList.add('optic-ready');
@@ -1410,7 +1472,7 @@ function startStudio() {
       lensStatus.textContent='Detail unavailable. You can still browse the scenes.';
     }
   }
-  inspect.addEventListener('click',toggleLens);
+  inspect.addEventListener('click',()=>toggleLens());
   const home=visual.parentElement, spacer=document.createElement('div');
   spacer.setAttribute('aria-hidden','true');
   let trigger;
@@ -1419,16 +1481,17 @@ function startStudio() {
     trigger=from;
     const scene=restored?.scene || from.dataset.see || key;
     if(!restored?.fromFinder||!returnView)rememberView(from);
-    if(!restored)history.pushState({sheet:viewer.id,scene,field:from!==openView},'',location.href);
+    const detail=restored?.inspect??(from===feature);
+    if(!restored)history.pushState({sheet:viewer.id,scene,field:from.matches('.miniature'),feature:from===feature,inspect:detail},'',location.href);
     manual();
     spacer.style.height=visual.getBoundingClientRect().height+'px';
     visual.replaceWith(spacer);
     $('#stage-slot').append(visual);
     viewer.showModal();
-    if(restored?.inspect){
+    if(detail){
       // Direct detail views should never start a movie download.
       if(scene!==key&&sequence.includes(scene))choose(scene);
-      toggleLens();
+      toggleLens(restored?.stop??0);
     }else selectScene(sequence.includes(scene)?scene:key);
     viewer.scrollTop=0;
   }
@@ -1446,12 +1509,18 @@ function startStudio() {
     if(history.state?.sheet===viewer.id)history.back();
   }
   function restoreViewer(state){
-    if(state?.sheet===viewer.id)expand((state.fromFinder&&trigger)||(state.field&&$('.miniature'))||openView,state);
+    if(state?.sheet===viewer.id)expand((state.fromFinder&&trigger)||(state.field&&$('.miniature'))||(state.feature&&feature)||openView,state);
     else leaveScene();
   }
-  [openView,...$$('[data-see]')].forEach(btn=>btn.addEventListener('click',()=>expand(btn)));
+  // The larger invisible hit area belongs to the same action as the label.
+  leader.addEventListener('click',e=>{if(e.target===leader)feature.click()});
+  [openView,feature,...$$('[data-see]')].forEach(btn=>btn.addEventListener('click',()=>expand(btn)));
   $('#exit-view').addEventListener('click',closeViewer);
-  viewer.addEventListener('cancel',e=>{e.preventDefault();closeViewer();});
+  viewer.addEventListener('cancel',e=>{
+    e.preventDefault();
+    if(copyRequest?.area===viewer&&copyRequest.panel)clearCopy(true);
+    else closeViewer();
+  });
   viewer.addEventListener('click',e=>{
     if(e.target!==viewer)return;
     const b=viewer.getBoundingClientRect();
@@ -1969,7 +2038,6 @@ function startStudio() {
     }
     updateStory(name);
     if(inspecting())inspectScene(name);
-    $('.stage-label').textContent=choices.find(item=>item.dataset.scene===name).textContent.trim();
     studio.dataset.scene=name;
     studio.classList.remove('motion-ready','waiting','dragging');
     for(const prop of ['role','tabindex','aria-label','aria-valuemin','aria-valuemax','aria-valuenow']) studio.removeAttribute(prop);
@@ -1997,7 +2065,88 @@ function startStudio() {
     intent=true;
     requestClip();sync();
   }
-  choices.forEach(button=>button.addEventListener('click',()=>selectScene(button.dataset.scene)));
+  // The same controls travel with the stage into the detailed viewer.
+  // Only populate the contact sheet on demand. Its previews are stills, not clips.
+  const gallery=$('#scene-gallery'), browse=$('#scene-picker');
+  const sceneTitle=$('.stage-label',browse), sceneNumber=$('.stage-number',browse);
+  const stepScene=delta=>{
+    manual();
+    choose(sequence[(sequence.indexOf(key)+sequence.length+delta)%sequence.length],viewer.open&&!inspecting());
+  };
+  $('#scene-prev').addEventListener('click',()=>stepScene(-1));
+  $('#scene-next').addEventListener('click',()=>stepScene(1));
+  function labelScene(name){
+    const button=choices.find(b=>b.dataset.scene===name);
+    const n=sequence.indexOf(name)+1;
+    sceneNumber.textContent=String(n).padStart(2,'0');
+    sceneTitle.textContent=$('span',button).textContent;
+    browse.setAttribute('aria-label',sceneTitle.textContent+' '+sceneNumber.textContent+' of '+sequence.length+'. Choose a 3D scene');
+    visual.style.setProperty('--scene-step',n-1);
+    if(!motionOff()&&sceneTitle.animate){
+      sceneTitle.getAnimations().forEach(a=>a.cancel());
+      sceneTitle.animate([{opacity:.5,transform:'translateY(3px)'},{opacity:1,transform:'none'}],{duration:230,easing:'ease-out'});
+    }
+  }
+  async function thumbnail(button){
+    if(slow||button.querySelector('img,canvas'))return;
+    const name=button.dataset.scene;
+    const media=document.createElement(stills[name]?'img':'canvas');
+    media.setAttribute('aria-hidden','true');
+    button.prepend(media);
+    try{
+      if(stills[name]){
+        media.alt='';
+        media.decoding='async';
+        media.src=imageURL(stills[name].replace('/motion/','/motion/small/'));
+        await media.decode();
+      }else{
+        media.width=256;media.height=240;
+        const pen=media.getContext('2d');
+        if(circuit(name))(await loadCircuit())(pen,name,0);
+        else neural(pen,0);
+      }
+      media.classList.add('loaded');
+    }catch{media.remove()} // Keep the symbol and label if a poster fails.
+  }
+  const dismissGallery=()=>{
+    if(!gallery.open)return;
+    gallery.close();
+    browse.setAttribute('aria-expanded','false');
+    if(browse.isConnected)browse.focus({preventScroll:true});
+  };
+  browse.addEventListener('click',()=>{
+    clearDetailCopy();
+    const selected=choices[sequence.indexOf(key)];
+    for(const button of choices){
+      button.toggleAttribute('autofocus',button===selected);
+      thumbnail(button);
+    }
+    browse.setAttribute('aria-expanded','true');
+    gallery.showModal();
+    selected.focus({preventScroll:true});
+    selected.scrollIntoView({block:'nearest',behavior:'instant'});
+  });
+  $('#gallery-close').addEventListener('click',dismissGallery);
+  gallery.addEventListener('cancel',e=>{e.preventDefault();dismissGallery()});
+  gallery.addEventListener('click',e=>{
+    if(e.target!==gallery)return;
+    const {left,top,right,bottom}=gallery.getBoundingClientRect();
+    if(e.clientX<left||e.clientX>right||e.clientY<top||e.clientY>bottom)dismissGallery();
+  });
+  gallery.addEventListener('keydown',e=>{
+    if(e.altKey||e.metaKey||e.ctrlKey||e.shiftKey)return;
+    const i=choices.indexOf(e.target), count=choices.length;
+    if(i<0)return;
+    const steps={ArrowLeft:-1,ArrowRight:1,ArrowUp:-3,ArrowDown:3,Home:-i,End:count-1-i};
+    if(!Object.hasOwn(steps,e.key))return;
+    e.preventDefault();
+    choices[(i+steps[e.key]+count)%count].focus();
+  });
+  addEventListener('popstate',dismissGallery);
+  choices.forEach(button=>button.addEventListener('click',()=>{
+    dismissGallery();
+    selectScene(button.dataset.scene);
+  }));
   function togglePlay(){
     if(staticOnly())return;
     clearSeek();
@@ -2125,7 +2274,9 @@ function startStudio() {
     draw(frameIndex);
   }).observe(studio);
   choose(initial);
+  window.addEventListener('hashchange',openSharedDetail);
   if(history.state?.sheet===viewer.id)restoreViewer(history.state);
+  else openSharedDetail();
   return (from,scene)=>{
     const state={sheet:viewer.id,scene,fromFinder:true,inspect:true};
     history.replaceState(state,'',location.href);
@@ -2312,7 +2463,12 @@ addEventListener('popstate',e=>{
   if(!e.state?.sheet&&lastSheetTrigger){
     const target=lastSheetTrigger;
     lastSheetTrigger=null;
-    const restore=()=>{if(!$('dialog[open]')&&target.isConnected)target.focus({preventScroll:true})};
+    const restore=()=>{
+      // Evidence may have been opened from inside the project sheet.
+      if(target.isConnected&&(!$('dialog[open]')||(dialog.open&&dialog.contains(target)))){
+        target.focus({preventScroll:true});
+      }
+    };
     restore();requestAnimationFrame(restore);
   }
 });
@@ -3177,30 +3333,6 @@ studySheet.addEventListener('click',e=>{
   resize();
 })();
 
-// Slide one highlight between actual button positions, including in the expanded view.
-;(() => {
-  const bar=$('.choices'), mark=document.createElement('span');
-  mark.className='selector';mark.setAttribute('aria-hidden','true');
-  bar.append(mark);
-  const align=slide=>{
-    const button=$('[aria-pressed=true]',bar);
-    if(!button)return;
-    const {offsetWidth:w,offsetHeight:h,offsetLeft:x,offsetTop:y}=button;
-    if(!w)return;
-    mark.classList.toggle('glide',slide&&!motionOff());
-    mark.style.width=w+'px';
-    mark.style.height=h+'px';
-    mark.style.transform='translate3d('+x+'px,'+y+'px,0)';
-    bar.classList.add('with-selector');
-  };
-  new MutationObserver(()=>align(true)).observe(bar,{attributes:true,subtree:true,attributeFilter:['aria-pressed']});
-  if('ResizeObserver' in window)new ResizeObserver(()=>align(false)).observe(bar);
-  else{
-    addEventListener('resize',()=>align(false));
-    requestAnimationFrame(()=>align(false));
-  }
-})();
-
 // A quiet position rail on wide screens. On phones, scroll back a little to bring
 // the same shortcuts within reach. Native hash links preserve browser history.
 ;(() => {
@@ -3388,19 +3520,10 @@ studySheet.addEventListener('click',e=>{
   }
   for(const item of $$('main>.block,footer,.job-head,.ed-study,.ed-seal,.entries .entry,#certs .credential'))enter.observe(item);
 })();
-// Announce each change visually without delaying the next selection.
+// Highlight the current role only when its timeline is in view.
 ;(() => {
-  const scene=$('.studio'), label=$('.stage-caption'), first=$('.job .role-row');
+  const first=$('.job .role-row');
   if('IntersectionObserver' in window)observeLatest(it=>first.classList.toggle('in-frame',it.isIntersecting)).observe(first);
-  let motion;
-  const stop=()=>motion?.cancel();
-  addEventListener('mart-toggle',stop);
-  gentle.addEventListener('change',stop);
-  new MutationObserver(()=>{
-    if(motionOff()||!label.animate||!label.offsetWidth)return;
-    motion?.cancel();
-    motion=label.animate([{opacity:.38,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:320,easing:'cubic-bezier(.22,.76,.23,1)'});
-  }).observe(scene,{attributes:true,attributeFilter:['data-scene']});
 })();
 
 // Closing monogram. Project a twisted ring into the plane of the page.
@@ -3837,7 +3960,7 @@ const openDetail=startStudio();
     try{
       if(!start){
         loading=true;
-        const {mount}=await import('./robot.js?v=2dbe2f290');
+        const {mount}=await import('./robot.js?v=0b4e88f51');
         if(!robotLab.open)return;
         start=mount(robotLab,motionOff);
       }
@@ -3997,8 +4120,92 @@ const openDetail=startStudio();
   const $btn=(key,label)=>'<button type="button" data-lab="'+key+'" aria-haspopup="dialog" '+(key==='reconciliation'?'data-open-demo':'')+'>'+label+'</button>';
   const arrow='<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#linkarrow"/></svg>';
   const project=(id,text)=>'<a data-case-link href="#p-'+id+'" aria-haspopup="dialog">'+text+arrow+'</a>';
-  $('#labs-list').innerHTML=Object.entries(labIndex).map(([key,[title,icon,line]],i)=>
-    $btn(key,wfDraw(icon)+'<span><strong>'+title+'</strong>'+line+'</span>'+arrow)).join('');
+  const labs=$('#labs-list');
+  labs.innerHTML=Object.entries(labIndex).map(([key,[title,,line]])=>
+    $btn(key,'<svg class="lab-plate" viewBox="0 0 100 78" aria-hidden="true"></svg><span><strong>'+title+'</strong>'+line+'</span>'+arrow)).join('');
+
+  // Build the eight miniature instruments just once, on the first Labs visit.
+  function drawPlates(){
+    if($('.lab-plate path',labs))return;
+    const art={
+      robot:`
+        <path d="M9 65H91M11 60H43M11 55H43" opacity=".52"/>
+        <path class="brass" d="M17 55l2-6h14l2 6Z"/>
+        <path class="metal" d="M54 64v-6l10-4h14l9 4v6Z"/>
+        <path class="metal" d="M64 54l8-18-17-13 8-12 23 20-7 24Z"/>
+        <path d="M62 16L81 34 75 48" stroke="#234780" stroke-width="3"/>
+        <circle class="core" cx="79" cy="35" r="7"/>
+        <g class="servo" style="transform-origin:57px 17px;--shift:rotate(-7deg)">
+         <path class="metal" d="M22 27V17l34-6v12L28 28Z"/>
+         <path d="M31 22l15-3M25 25v9" class="etch" stroke-width="3"/>
+         <path d="M17 42v-5l7-5h3l7 5v5" stroke="#dcefff" stroke-width="3"/>
+         <circle class="core" cx="25" cy="24" r="5"/>
+        </g>
+        <circle class="core" cx="57" cy="17" r="9"/><circle cx="57" cy="17" r="4" class="metal"/>
+        <circle cx="79" cy="35" r="2" class="brass"/>`,
+      reconciliation:`
+        <path class="metal" d="M19 65V12h36l9 9v44l-6-4-5 4-6-4-5 4-6-4-5 4-6-4Z"/>
+        <path d="M52 12v11h12M27 24h11m-11 8h22M27 40h15m-15 8h12" class="etch" stroke-width="3"/>
+        <circle class="brass" cx="66" cy="45" r="21"/><circle class="core" cx="66" cy="45" r="17"/>
+        <path d="M66 31v3m0 22v3M52 45h2m24 0h2"/>
+        <path class="servo" style="transform-origin:66px 45px;--shift:rotate(70deg)" d="M66 36v9l7 4" stroke="#ffd083" stroke-width="3"/>`,
+      agents:`
+        <path d="M50 17v23l26 13M50 40L23 53M20 51l30-34 29 34Z" stroke-dasharray="3 4"/>
+        <g class="metal">
+         <rect x="40" y="11" width="20" height="14" rx="3"/>
+         <rect x="11" y="47" width="20" height="14" rx="3"/>
+         <rect x="69" y="47" width="20" height="14" rx="3"/>
+        </g>
+        <path d="M47 16v4m6-4v4M18 52v4m6-4v4M76 52v4m6-4v4" class="etch" stroke-width="3"/>
+        <path class="core" d="M36 40l14-8 14 8v8l-14 9-14-9Z"/>
+        <path class="brass servo" style="--shift:translateY(-4px)" d="M36 40l14-8 14 8-14 8Z"/>
+        <path d="M50 48v9"/>`,
+      rag:`
+        <path class="core" d="M15 27h37v39H15ZM22 20h37v39H22Z"/>
+        <rect class="metal" x="29" y="12" width="37" height="41" rx="3"/>
+        <path d="M36 21h19M36 29h23M36 37h10" class="etch" stroke-width="3"/>
+        <g class="servo" style="--shift:translate(-8px,-5px)">
+         <path d="M72 53l10 10" stroke="#ffd181" stroke-width="7"/>
+         <circle cx="62" cy="43" r="15" fill="#142850" stroke="#ffdb93" stroke-width="4"/>
+         <path d="M55 40h14m-14 6h9" stroke-width="3" stroke="#9ee8ff"/>
+        </g>`,
+      vision:`
+        <path d="M12 28V15h13m50 0h13v13M12 50v13h13m50 0h13V50" stroke-width="2.8"/>
+        <path d="M17 55l33-14 33 14-33 12Z" fill="#6f9bff" opacity=".32"/>
+        <path d="M52 19h19v34H52Z" stroke="#ffd187" stroke-dasharray="4 3"/>
+        <circle cx="61" cy="27" r="3.3" fill="#b6e7ff"/>
+        <path d="M56 38v-5h10v5m-5-6v9m-4 6 4-7 4 7" stroke="#cdeaff" stroke-width="3"/>
+        <g class="servo" style="--shift:translateX(34px)">
+         <path d="M23 19h11v40H23Z" fill="currentColor" stroke="none" opacity=".26"/>
+         <path d="M34 19v40" stroke-width="2.6"/>
+        </g>`,
+      iot:`
+        <path class="core" d="M25 63a32 32 0 1 1 50 0Z"/>
+        <path d="M28 53a25 25 0 1 1 44 0" stroke="#3869b8" stroke-width="6"/>
+        <path d="M28 53a25 25 0 0 1 36-33" stroke-width="6"/>
+        <path d="M65 21a25 25 0 0 1 9 15" stroke="#ffbf68" stroke-width="6"/>
+        <path d="M32 48a19 19 0 1 1 36 0" stroke-dasharray="1 5"/>
+        <path class="brass servo" style="transform-origin:50px 41px;--shift:rotate(-69deg)" d="M46 39l20-11-14 17Z"/>
+        <circle class="core" cx="50" cy="41" r="4"/><path d="M43 55h14"/>`,
+      control:`
+        <path d="M15 23h70" stroke-dasharray="3 5" opacity=".7"/>
+        <path d="M13 30Q23 3 32 23t13 0q5-9 12 0t10 0h19" stroke-width="2.5"/>
+        <path class="metal" d="M42 65l8-12 8 12Z"/>
+        <g class="servo" style="transform-origin:50px 53px;--shift:rotate(9deg)">
+         <path class="metal" d="M16 56l68-11v5L16 61Z"/>
+         <circle class="brass" cx="33" cy="46" r="7"/>
+        </g>`,
+      pipeline:`
+        <path class="core" d="M58 21v36c0 11 28 11 28 0V21Z"/>
+        <path d="M58 33c0 11 28 11 28 0M58 45c0 11 28 11 28 0"/>
+        <ellipse class="metal" cx="72" cy="21" rx="14" ry="7"/>
+        <path d="M14 22h16l14 17h14M14 56h16l14-17H14"/>
+        <g class="brass servo" style="--shift:translateX(10px)">
+         <circle cx="17" cy="22" r="4"/><circle cx="27" cy="39" r="4"/><circle cx="17" cy="56" r="4"/>
+        </g>`
+    };
+    for(const plate of $$('.lab-plate',labs))plate.innerHTML=art[plate.parentElement.dataset.lab];
+  }
   const list=$('#layer-list');
   list.innerHTML=layers.map(([title,icon],i)=>'<button type="button" data-layer="'+i+'">'+wfDraw(icon)+title+'</button>').join('');
   const buttons=$$('button',list),box=$('#work-notes');
@@ -4042,6 +4249,7 @@ const openDetail=startStudio();
   split.onclick=()=>{if(drawing)split.setAttribute('aria-pressed',drawing.separate())};
   $('#turn').onclick=()=>drawing?.turn();
   function view(button){
+    if(button.id==='mode-labs')drawPlates();
     for(const b of tabs){
       const on=b===button;
       b.setAttribute('aria-pressed',on);
